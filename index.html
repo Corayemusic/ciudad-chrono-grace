@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciudad de Chrono-Grace</title>
+<style>
+/* VOICE: nocturna, silenciosa, de relojería
+   IDEA: una maqueta de la ciudad en alambre dorado que se recorre de noche
+   PICTURE: la ciudad 3D a pantalla completa, Grace corriendo por la avenida
+   COLOUR and TYPE: ciruela #0c040d / #230c24, dorado #f2c27a y #ffdca6, lila de acento; Roboto Condensed
+   LAYOUT: lienzo completo, una fila de vistas abajo, una línea de ayuda */
+@font-face{font-family:'RC';src:url(rc400.woff2) format('woff2');font-display:swap}
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0c040d;overflow:hidden;font:15px/1.4 'RC','Roboto Condensed',system-ui,sans-serif;color:#ffdca6}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+#hud{display:none}
+.ui{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(12,4,13,.85));pointer-events:none}
+.views{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(242,194,122,.45);background:rgba(35,12,36,.82);color:#ffdca6;cursor:pointer;
+  transition:background .2s,border-color .2s}
+button:hover{background:rgba(61,23,57,.95);border-color:#f2c27a}
+button:focus-visible{outline:2px solid #b79ad8;outline-offset:2px}
+button[aria-pressed=true]{background:#f2c27a;color:#230c24;border-color:#f2c27a}
+.help{font-size:13px;color:rgba(255,220,166,.7);text-align:center;pointer-events:none}
+.load{position:fixed;inset:0;display:grid;place-items:center;background:#0c040d;color:#f2c27a;font-size:18px;transition:opacity .8s}
+.load span{animation:p 1.4s ease-in-out infinite}
+@keyframes p{50%{opacity:.35}}
+body.ready .load{opacity:0;pointer-events:none}
+.err .load span{animation:none}
+.alt{position:fixed;inset:0;display:none;background:#0c040d}
+.alt video{width:100%;height:100%;object-fit:cover;display:block}
+.alt p{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,560px);margin:0;padding:10px 16px;border-radius:12px;
+  background:rgba(35,12,36,.85);color:#ffdca6;font-size:14px;text-align:center}
+body.nogl .alt{display:block}body.nogl .ui,body.nogl .load,body.nogl #gl{display:none}
+@media (prefers-reduced-motion:reduce){.load span{animation:none}}
+@media (max-width:600px){button{font-size:15px;padding:0 14px}.help{font-size:13px}}
+</style></head>
+<body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas>
+<div class="ui">
+  <div class="views" role="group" aria-label="Vistas">
+    <button data-v="skyline" aria-pressed="true">Skyline</button>
+    <button data-v="grace" aria-pressed="false">Seguir a Grace</button>
+    <button data-v="torre" aria-pressed="false">Torre del reloj</button>
+    <button data-v="avenida" aria-pressed="false">Avenida</button>
+    <button data-v="arriba" aria-pressed="false">Desde arriba</button>
+  </div>
+  <div class="help">Arrastrá para girar · rueda o pellizco para acercar · W A S D o flechas para caminar (Shift corre)</div>
+</div>
+<div class="alt"><video src="ciudad.mp4" autoplay muted loop playsinline></video><p>Tu navegador no deja abrir la ciudad en 3D para recorrerla: acá la ves en video. En una compu con Chrome, Edge o Firefox se puede recorrer.</p></div>
+<div class="load"><span id="msg">Armando la ciudad…</span></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<script>
+{ const msg = document.getElementById('msg');
+  window.NOGL = () => { document.body.classList.add('nogl'); const v = document.querySelector('.alt video'); v.play && v.play().catch(() => {}); };
+  const fail = t => { if (document.body.classList.contains('ready')) return; window.NOGL(); msg.textContent = t; };
+  const c = document.createElement('canvas'); let gl = null; try { gl = c.getContext('webgl2'); } catch (e) {}
+  if (!gl) fail('sin WebGL 2');
+  addEventListener('error', e => fail('error: ' + (e.message || 'al cargar')));
+  addEventListener('unhandledrejection', e => fail('error: ' + (e.reason && e.reason.message || e.reason)));
+  setTimeout(() => fail('tardó demasiado'), 30000); }
+</script>
+<script type="module" src="main.js"></script>
+</body></html>

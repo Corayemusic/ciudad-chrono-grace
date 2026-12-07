@@ -37,7 +37,7 @@ function drawBG(t) { const x = BGX;
     x.strokeStyle = lil ? `rgba(190,160,255,${o})` : `rgba(255,226,200,${o})`; x.lineWidth = .5 + hash(i * 5.3) * 1.1;
     x.beginPath(); x.arc(POLE[0], POLE[1], r, a, a + l); x.stroke(); }
   BGT.needsUpdate = true; }
-scene.fog = new THREE.Fog(0x1a0818, 45, 430);
+scene.fog = new THREE.Fog(0x1a0818, 40, 300);
 
 // ---------------- materiales ----------------
 const OLDMAT = new URLSearchParams(location.search).get('mat') !== 'macizo';   // en la web: el material de malla luminosa (?mat=macizo para el nuevo)
@@ -323,9 +323,9 @@ const TW = { value: 0 };
 const twinkle = m => { m.onBeforeCompile = sh => { sh.uniforms.uT = TW;
   sh.vertexShader = 'uniform float uT; varying float vTw;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   float hh = fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453), h2 = fract(hh * 91.7);
-  vTw = .62 + .38 * (.5 + .5 * sin(uT * (.35 + 1.1 * h2) + hh * 6.2832)) * (.8 + .2 * sin(uT * 2.3 * h2 + hh * 40.));`);
+  vTw = .72 + .28 * (.5 + .5 * sin(uT * (.35 + 1.1 * h2) + hh * 6.2832)) * (.8 + .2 * sin(uT * 2.3 * h2 + hh * 40.));`);
   sh.fragmentShader = 'varying float vTw;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vTw;'); }; return m; };
-let HMAX = 0; const WIN = [], WINL = [], XEND = LITE ? 330 : 420, NROW = LITE ? 6 : 8, CROSS = [122, 160, 240, 280, 320, 370], PAR = 4, PLAZA = [200, 0, 22];
+let HMAX = 0; const WIN = [], WINL = [], XEND = 330, NROW = 6, CROSS = [122, 160, 240, 280], PAR = -1, PLAZA = [200, 0, 22];
 function bld(x, z, i, face) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.updateMatrixWorld(true);
   const kind = hash(i * 3.3), far = clamp((Math.abs(z) - 8) / 60), w = 3.4 + hash(i * 1.1) * 5, d = 3.4 + hash(i * 2.2) * 4, h = 7 + far * 16 + hash(i * 4.4) ** 1.4 * (16 + far * 26), op = .32; HMAX = Math.max(HMAX, h + 12);
   const winBox = (bw, bh, bd, y0) => { const nx = Math.max(1, Math.floor(bw / 1.1)), ny = Math.max(1, Math.floor(bh / 1.6));
@@ -356,48 +356,16 @@ const CLOCK = {};
     CLOCK.hours = CLOCK.hours || []; CLOCK.hours.push(hh);
     const mh = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.9, .1), BRIGHT); mh.geometry.translate(0, 1.45, 0); mh.position.set(0, 57, 5.02); fg.add(mh); CLOCK.hands.push(mh); gear(1.4, 14, 0, 49.5, 4.1, 0, 0, 0, fg); } }
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WIN, 3));
-  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .9, fog: true })))); }
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .8, fog: true })))); }
 const LILA = new THREE.Color('#b48cff'), LILA2 = new THREE.Color('#9a74e0');
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WINL, 3));
   scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: LILA, transparent: true, opacity: .9, fog: true })))); }
-// calles nuevas: faroles a lo largo de las transversales y de la calle paralela (postes en una sola malla de líneas)
-{ const L = [], LL = [], PL = [], ZP = 10 + PAR * 10 - 3;
-  const lamp = (x, z, lil) => { PL.push(x, 0, z, x, 3.9, z); (lil ? LL : L).push(x, 3.95, z); };
-  for (const c of CROSS) if (c < XEND) for (const s of [-1, 1]) for (let z = 12; z < 10 + (s < 0 ? NROW : 6) * 10; z += 9) for (const e of [-1, 1]) lamp(c + e * 3.2, s * z, false);
-  for (let x = 100; x < XEND; x += 12) for (const s of [-1, 1]) if (!CROSS.some(c => Math.abs(x - c) < 5)) lamp(x, s * ZP, false);
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(PL, 3)); scene.add(new THREE.LineSegments(pg, lineMat(.4)));
-  for (const [A, col] of [[L, '#ffcf8a'], [LL, '#b48cff']]) { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(A, 3));
-    scene.add(new THREE.Points(gg, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .62, depthWrite: false, color: new THREE.Color(col), blending: THREE.AdditiveBlending })))); } }
 // faroles a lo largo de la avenida
 { const L = [];
   for (let x = 96; x < 186; x += 9) for (const s of [-1, 1]) { const p = new THREE.CylinderGeometry(.06, .09, 4.2, 6); p.translate(0, 2.1, 0); wireObj(p, .45, x, 0, s * 5.6);
     const a = new THREE.BoxGeometry(.9, .06, .06); wireObj(a, .45, x, 4.1, s * 5.3); L.push(x, 3.95, s * 4.95); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .62, depthWrite: false, color: new THREE.Color('#ffcf8a'), blending: THREE.AdditiveBlending })))); }
-// afueras: manzanas que llenan el horizonte en todas direcciones (geometría fusionada para que ande liviano)
-{ const geos = [], WO = [], ZB = 10 + NROW * 10 + 6, step = LITE ? 15 : 11;
-  for (let x = -200; x < 640; x += step) for (let z = -260; z < 262; z += step) {
-    const px = x + (hash(x * .37 + z * 1.13) - .5) * 3, pz = z + (hash(x * 1.7 - z * .53) - .5) * 3;
-    if (px > 78 && px < XEND + 12 && pz > -ZB && pz < 76) continue;                 // la ciudad de adentro
-    if (Math.abs(pz) < 13) continue;                                                // la avenida sigue derecho
-    if (pz > 70 && pz < 200 && px > -20 && px < 150) continue;                     // aire alrededor de la cámara del skyline
-    if (((px % 44) + 44) % 44 < 9 || ((pz % 44) + 44) % 44 < 9) continue;          // calles
-    const d = Math.max(0, Math.hypot(px - 210, pz) - 140), r = hash(px * 3.1 + pz * 7.7);
-    const w = 4 + r * 4, dd = 4 + hash(pz * 2.9 + px) * 3.5, h = (6 + r ** 1.5 * 34) * (1 - .45 * clamp(d / 260)) + 4;
-    const kind = hash(px + pz * 9.1);
-    if (kind < .7) { const g = new THREE.BoxGeometry(w, h, dd); g.translate(px, h / 2, pz); geos.push(g);
-      if (kind < .25) { const c = new THREE.ConeGeometry(Math.min(w, dd) * .5, 3 + r * 6, 4); c.rotateY(Math.PI / 4); c.translate(px, h + 1.5 + r * 3, pz); geos.push(c); } }
-    else { const rr = Math.min(w, dd) * .5, g = new THREE.CylinderGeometry(rr, rr * 1.08, h, 10); g.translate(px, h / 2, pz); geos.push(g);
-      const t = new THREE.SphereGeometry(rr * 1.02, 10, 5, 0, TAU, 0, Math.PI / 2); t.translate(px, h, pz); geos.push(t); }
-    for (let k = 0; k < 7; k++) if (hash(px * 11 + pz * 5 + k) < .55) WO.push(px + (hash(k + px) - .5) * w * .8, 2 + hash(k * 3 + pz) * (h - 3), pz + (pz < 0 ? 1 : -1) * dd / 2 * 1.02); }
-  for (const g of geos) { g.deleteAttribute('uv'); g.deleteAttribute('normal'); }
-  const all = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); geos.forEach(g => g.dispose());
-  scene.add(new THREE.Mesh(all, DARK)); scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(all, 20), lineMat(.26)));
-  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WO, 3));
-  scene.add(new THREE.Points(wg, twinkle(new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .8, fog: true })))); }
-// suelo de las afueras: malla más abierta, apenas por debajo del suelo de la ciudad
-{ const gg = new THREE.PlaneGeometry(900, 560, 90, 56); gg.rotateX(-Math.PI / 2); gg.translate(220, -.06, 0);
-  scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), lineMat(.12))); }
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffcf8a'), blending: THREE.AdditiveBlending })))); }
 // viaducto del tranvía elevado (a la izquierda de la avenida) y el tranvía
 const VZ = -7.6, VY = 10;
 { for (let x = 70; x < 330; x += 10) { if (Math.abs(x - PLAZA[0]) < 14) continue; const p = new THREE.BoxGeometry(.8, VY, .8); p.translate(0, VY / 2, 0); wireObj(p, .38, x, 0, VZ);

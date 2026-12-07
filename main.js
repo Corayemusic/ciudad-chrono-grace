@@ -529,7 +529,7 @@ window.render = t => { TW.value = t;
   ctr.addEventListener('start', () => { if (fly && !follow) { fly = null; } if (!follow) mark(''); });
   // caminar con WASD / flechas, en el plano del suelo
   const K = {};
-  addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button')) return; K[e.key.toLowerCase()] = 1; });
+  addEventListener('keydown', e => { if (e.target.closest && e.target.closest('button') || window.HEROVIS === false) return; K[e.key.toLowerCase()] = 1; });
   addEventListener('keyup', e => { K[e.key.toLowerCase()] = 0; });
   addEventListener('blur', () => { for (const k in K) K[k] = 0; });
   let last = performance.now();
@@ -557,7 +557,7 @@ window.render = t => { TW.value = t;
   function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
   const t0 = performance.now(); let started = false;
-  function tick() { window.render((performance.now() - t0) / 1000);
+  function tick() { if (window.HEROVIS !== false || !started) window.render((performance.now() - t0) / 1000);   // sin dibujar mientras se miran las escenas
     if (!started) { started = true; document.body.classList.add('ready'); }
     requestAnimationFrame(tick); }
   tick();

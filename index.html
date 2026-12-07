@@ -11,10 +11,12 @@
 @font-face{font-family:'RC';src:url(rc400.woff2) format('woff2');font-display:swap}
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#0c040d;overflow:hidden;font:15px/1.4 'RC','Roboto Condensed',system-ui,sans-serif;color:#ffdca6}
-#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+html,body{margin:0;background:#0c040d;font:15px/1.4 'RC','Roboto Condensed',system-ui,sans-serif;color:#ffdca6}
+html{scroll-behavior:smooth}
+.hero{position:relative;height:100vh;height:100svh;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #hud{display:none}
-.ui{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px calc(16px + env(safe-area-inset-bottom));
+.ui{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px calc(16px + env(safe-area-inset-bottom));
   background:linear-gradient(transparent,rgba(12,4,13,.85));pointer-events:none}
 .views{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
 button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(242,194,122,.45);background:rgba(35,12,36,.82);color:#ffdca6;cursor:pointer;
@@ -28,19 +30,41 @@ button[aria-pressed=true]{background:#f2c27a;color:#230c24;border-color:#f2c27a}
 @keyframes p{50%{opacity:.35}}
 body.ready .load{opacity:0;pointer-events:none}
 .err .load span{animation:none}
-.alt{position:fixed;inset:0;display:none;background:#0c040d}
+.alt{position:absolute;inset:0;display:none;background:#0c040d}
 .alt video{width:100%;height:100%;object-fit:cover;display:block}
-.alt p{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,560px);margin:0;padding:10px 16px;border-radius:12px;
+.alt p{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,560px);margin:0;padding:10px 16px;border-radius:12px;
   background:rgba(35,12,36,.85);color:#ffdca6;font-size:14px;text-align:center}
 .snd{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:2;width:44px;padding:0;border-radius:50%;display:grid;place-items:center}
 .snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
 .snd .x{transition:opacity .2s}.snd[aria-pressed=true] .x{opacity:0}
 body.nogl .snd{display:none}
 body.nogl .alt{display:block}body.nogl .ui,body.nogl .load,body.nogl #gl{display:none}
-@media (prefers-reduced-motion:reduce){.load span{animation:none}}
+.go{background:transparent;border-color:rgba(242,194,122,.3)}
+.go svg{width:14px;height:14px;margin-left:6px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}
+.gal{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:72px 20px 96px;background:#0c040d}
+.gal h2{margin:0 0 6px;font-weight:400;font-size:clamp(26px,4vw,36px);letter-spacing:.02em;color:#f2c27a}
+.gal .sub{margin:0 0 36px;color:rgba(255,220,166,.72);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 22px;margin:0;padding:0;list-style:none}
+.grid li:first-child,.grid li:last-child{grid-column:1/-1}
+.grid button{display:block;width:100%;padding:0;border-radius:10px;border:1px solid rgba(242,194,122,.22);background:#230c24;overflow:hidden;min-height:0}
+.grid button:hover{border-color:rgba(242,194,122,.7)}
+.grid img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .5s}
+.grid button:hover img{transform:scale(1.025)}
+.grid figcaption{margin-top:10px;font-size:15px;color:#ffdca6}
+.grid figcaption span{display:block;font-size:13px;color:rgba(255,220,166,.6)}
+.up{margin:48px auto 0;display:flex;align-items:center}
+dialog.ver{padding:0;border:0;background:transparent;max-width:min(96vw,1600px);max-height:92vh}
+dialog.ver::backdrop{background:rgba(12,4,13,.92)}
+dialog.ver img{display:block;max-width:100%;max-height:86vh;border-radius:8px}
+dialog.ver p{margin:10px 0 0;text-align:center;color:#ffdca6}
+dialog.ver .cerrar{position:fixed;top:14px;right:14px;width:44px;padding:0;border-radius:50%;font-size:22px}
+@media (max-width:700px){.grid{grid-template-columns:1fr;gap:24px}.gal{padding:56px 16px 80px}}
+@media (prefers-reduced-motion:reduce){.load span{animation:none}html{scroll-behavior:auto}.grid img{transition:none}}
 @media (max-width:600px){button{font-size:15px;padding:0 14px}.help{font-size:13px}}
 </style></head>
 <body>
+<main>
+<section class="hero" aria-label="La ciudad en 3D">
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
 <button class="snd" type="button" aria-pressed="false" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button>
 <div class="ui">
@@ -50,10 +74,31 @@ body.nogl .alt{display:block}body.nogl .ui,body.nogl .load,body.nogl #gl{display
     <button data-v="torre" aria-pressed="false">Torre del reloj</button>
     <button data-v="avenida" aria-pressed="false">Avenida</button>
     <button data-v="arriba" aria-pressed="false">Desde arriba</button>
+    <button class="go" type="button">Escenas<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
   <div class="help">Arrastrá para girar · rueda o pellizco para acercar · W A S D o flechas para caminar (Shift corre)</div>
 </div>
 <div class="alt"><video src="ciudad.mp4" autoplay muted loop playsinline></video><p>Tu navegador no deja abrir la ciudad en 3D para recorrerla: acá la ves en video. En una compu con Chrome, Edge o Firefox se puede recorrer.</p></div>
+</section>
+<section class="gal" id="escenas" aria-labelledby="escenas-t">
+  <h2 id="escenas-t">Escenas de Llévame</h2>
+  <p class="sub">Un videoclip hecho todo en código: Chrono-Grace, la gata biomecánica de alambre dorado, cruza la selva, la ciudad rota y la ciudad de noche.</p>
+  <ul class="grid">
+    <li><figure style="margin:0"><button type="button" data-src="escenas/01-selva.webp" aria-label="Ver grande: La selva se devela"><img src="escenas/01-selva.webp" width="1280" height="720" alt="La selva se devela: grace aparece entre las hojas" loading="lazy" decoding="async"></button><figcaption>La selva se devela<span>Grace aparece entre las hojas</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/02-selva2.webp" aria-label="Ver grande: Entre el follaje"><img src="escenas/02-selva2.webp" width="1280" height="720" alt="Entre el follaje: la marcha por la selva" loading="lazy" decoding="async"></button><figcaption>Entre el follaje<span>La marcha por la selva</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/03-llegada.webp" aria-label="Ver grande: Llegada"><img src="escenas/03-llegada.webp" width="1280" height="720" alt="Llegada: del portal a la ciudad rota" loading="lazy" decoding="async"></button><figcaption>Llegada<span>Del portal a la ciudad rota</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/04-dron.webp" aria-label="Ver grande: La ciudad devastada"><img src="escenas/04-dron.webp" width="1280" height="720" alt="La ciudad devastada: el dron vuela hasta la torre partida" loading="lazy" decoding="async"></button><figcaption>La ciudad devastada<span>El dron vuela hasta la torre partida</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/05-viaje2.webp" aria-label="Ver grande: El viaje"><img src="escenas/05-viaje2.webp" width="1280" height="720" alt="El viaje: corre por las vías del viaducto" loading="lazy" decoding="async"></button><figcaption>El viaje<span>Corre por las vías del viaducto</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/06-vivir.webp" aria-label="Ver grande: ¡Y vivir! ¡La vida!"><img src="escenas/06-vivir.webp" width="1280" height="720" alt="¡Y vivir! ¡La vida!: de a ratos, en lila" loading="lazy" decoding="async"></button><figcaption>¡Y vivir! ¡La vida!<span>De a ratos, en lila</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/07-tranvia.webp" aria-label="Ver grande: La libélula"><img src="escenas/07-tranvia.webp" width="1280" height="720" alt="La libélula: la guía por los tejados" loading="lazy" decoding="async"></button><figcaption>La libélula<span>La guía por los tejados</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/08-duende.webp" aria-label="Ver grande: El engranaje"><img src="escenas/08-duende.webp" width="1280" height="720" alt="El engranaje: lo lleva en la mochila" loading="lazy" decoding="async"></button><figcaption>El engranaje<span>Lo lleva en la mochila</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/09-duende2.webp" aria-label="Ver grande: El duende"><img src="escenas/09-duende2.webp" width="1280" height="720" alt="El duende: la máquina vuelve a andar" loading="lazy" decoding="async"></button><figcaption>El duende<span>La máquina vuelve a andar</span></figcaption></figure></li>
+    <li><figure style="margin:0"><button type="button" data-src="escenas/10-noche.webp" aria-label="Ver grande: La ciudad de noche"><img src="escenas/10-noche.webp" width="1280" height="720" alt="La ciudad de noche: la torre del reloj" loading="lazy" decoding="async"></button><figcaption>La ciudad de noche<span>La torre del reloj</span></figcaption></figure></li>
+  </ul>
+  <button class="up" type="button">Volver a la ciudad</button>
+</section>
+</main>
+<dialog class="ver" aria-label="Escena"><button class="cerrar" type="button" aria-label="Cerrar">×</button><img alt=""><p></p></dialog>
 <div class="load"><span id="msg">Armando la ciudad…</span></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script>
@@ -66,5 +111,15 @@ body.nogl .alt{display:block}body.nogl .ui,body.nogl .load,body.nogl #gl{display
   addEventListener('unhandledrejection', e => fail('error: ' + (e.reason && e.reason.message || e.reason)));
   setTimeout(() => fail('tardó demasiado'), 30000); }
 </script>
-<script type="module" src="main.js?v=12"></script>
+<script>
+{ const hero = document.querySelector('.hero'), dlg = document.querySelector('dialog.ver'), im = dlg.querySelector('img'), cap = dlg.querySelector('p');
+  new IntersectionObserver(([e]) => { window.HEROVIS = e.isIntersecting; }, { threshold: .02 }).observe(hero);
+  document.querySelector('.go').addEventListener('click', () => document.getElementById('escenas').scrollIntoView());
+  document.querySelector('.up').addEventListener('click', () => hero.scrollIntoView());
+  document.querySelectorAll('.grid button').forEach(b => b.addEventListener('click', () => { const fc = b.parentNode.querySelector('figcaption');
+    im.src = b.dataset.src; im.alt = b.querySelector('img').alt; cap.textContent = fc.firstChild.textContent; dlg.showModal(); }));
+  dlg.querySelector('.cerrar').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); }
+</script>
+<script type="module" src="main.js?v=13"></script>
 </body></html>

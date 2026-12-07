@@ -17,34 +17,11 @@ html,body{margin:0;height:100%;background:#0c040d;overflow:hidden;font:15px/1.4 
 .ui{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px calc(16px + env(safe-area-inset-bottom));
   background:linear-gradient(transparent,rgba(12,4,13,.85));pointer-events:none}
 .views{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto}
-button{font:inherit;color:#ffdca6;background:none;border:0;cursor:pointer;padding:0}
-button:focus-visible{outline:2px solid #b79ad8;outline-offset:3px;border-radius:8px}
-/* perilla de bronce */
-.brass{background:radial-gradient(circle at 35% 30%,#ffdca6 0,#f2c27a 28%,#a86f35 70%,#5a3418 100%);
-  box-shadow:0 0 0 2px #230c24,0 0 0 3px rgba(242,194,122,.6),0 6px 18px rgba(0,0,0,.6),inset 0 -3px 6px rgba(35,12,36,.5)}
-.dial{position:relative;width:340px;height:150px;pointer-events:auto}
-.dial svg.arc{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.dial .arc path{fill:none;stroke:rgba(242,194,122,.45);stroke-width:1.2}
-.dial .arc line{stroke:rgba(242,194,122,.7);stroke-width:1.4}
-.dial [data-v]{position:absolute;transform:translate(-50%,-50%);min-height:44px;min-width:44px;padding:0 8px;display:grid;place-items:center;white-space:nowrap;
-  font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,220,166,.62);text-shadow:0 1px 6px #0c040d;transition:color .3s,text-shadow .3s}
-.dial [data-v]:hover{color:#ffdca6}
-.dial [data-v][aria-pressed=true]{color:#ffdca6;text-shadow:0 0 12px rgba(242,194,122,.9),0 1px 6px #0c040d}
-.knob{position:absolute;left:50%;bottom:0;width:78px;height:78px;margin-left:-39px;border-radius:50%}
-.knob .teeth{position:absolute;inset:-9px;width:96px;height:96px;fill:#c98f4a;stroke:#230c24;stroke-width:1;pointer-events:none;transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
-.knob .face{position:absolute;inset:0;border-radius:50%}
-.knob .ptr{position:absolute;left:50%;bottom:50%;width:4px;height:34px;margin-left:-2px;border-radius:2px;background:#230c24;transform-origin:50% 100%;
-  transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
-.knob .ptr::after{content:"";position:absolute;left:-3px;top:-2px;width:10px;height:10px;border-radius:50%;background:#230c24}
-.knob .hub{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffdca6,#8a5f2e)}
-.dial.free .ptr{opacity:.45}
-.snd{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:2;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#230c24}
-.snd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-.snd::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(242,194,122,.0);transition:border-color .3s}
-.snd[aria-pressed=true]::after{border-color:rgba(242,194,122,.7);animation:pulse 1.86s ease-in-out infinite}
-.snd .x{opacity:1;transition:opacity .3s}.snd[aria-pressed=true] .x{opacity:0}
-@keyframes pulse{50%{transform:scale(1.12);opacity:.3}}
-body.nogl .snd{display:none}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(242,194,122,.45);background:rgba(35,12,36,.82);color:#ffdca6;cursor:pointer;
+  transition:background .2s,border-color .2s}
+button:hover{background:rgba(61,23,57,.95);border-color:#f2c27a}
+button:focus-visible{outline:2px solid #b79ad8;outline-offset:2px}
+button[aria-pressed=true]{background:#f2c27a;color:#230c24;border-color:#f2c27a}
 .help{font-size:13px;color:rgba(255,220,166,.7);text-align:center;pointer-events:none}
 .load{position:fixed;inset:0;display:grid;place-items:center;background:#0c040d;color:#f2c27a;font-size:18px;transition:opacity .8s}
 .load span{animation:p 1.4s ease-in-out infinite}
@@ -55,22 +32,24 @@ body.ready .load{opacity:0;pointer-events:none}
 .alt video{width:100%;height:100%;object-fit:cover;display:block}
 .alt p{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,560px);margin:0;padding:10px 16px;border-radius:12px;
   background:rgba(35,12,36,.85);color:#ffdca6;font-size:14px;text-align:center}
+.snd{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:2;width:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+.snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+.snd .x{transition:opacity .2s}.snd[aria-pressed=true] .x{opacity:0}
+body.nogl .snd{display:none}
 body.nogl .alt{display:block}body.nogl .ui,body.nogl .load,body.nogl #gl{display:none}
-@media (prefers-reduced-motion:reduce){.load span,.snd::after{animation:none}.knob .ptr,.knob .teeth{transition:none}}
-@media (max-width:600px){.dial{transform:scale(.88);transform-origin:50% 100%}.help{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.load span{animation:none}}
+@media (max-width:600px){button{font-size:15px;padding:0 14px}.help{font-size:13px}}
 </style></head>
 <body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
-<button class="snd brass" type="button" aria-pressed="false" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button>
+<button class="snd" type="button" aria-pressed="false" aria-label="Música" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="x" d="M3 3l18 18"/></svg></button>
 <div class="ui">
-  <div class="views dial" role="group" aria-label="Vistas">
-    <svg class="arc" viewBox="0 0 340 150" aria-hidden="true"><path d="M103 111 A67 67 0 0 1 237 111"/><line x1="108.0" y1="111.0" x2="98.0" y2="111.0"/><line x1="126.2" y1="67.2" x2="119.1" y2="60.1"/><line x1="170.0" y1="49.0" x2="170.0" y2="39.0"/><line x1="213.8" y1="67.2" x2="220.9" y2="60.1"/><line x1="232.0" y1="111.0" x2="242.0" y2="111.0"/></svg>
-    <button data-v="skyline" data-a="-90" aria-pressed="true" style="left:52px;top:111px">Skyline</button>
-    <button data-v="grace" data-a="-45" aria-pressed="false" style="left:87px;top:40px">Grace</button>
-    <button data-v="torre" data-a="0" aria-pressed="false" style="left:170px;top:11px">Torre</button>
-    <button data-v="avenida" data-a="45" aria-pressed="false" style="left:253px;top:40px">Avenida</button>
-    <button data-v="arriba" data-a="90" aria-pressed="false" style="left:288px;top:111px">Arriba</button>
-    <button class="knob" type="button" aria-label="Siguiente vista"><svg class="teeth" viewBox="0 0 96 96" aria-hidden="true"><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(0 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(30 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(60 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(90 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(120 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(150 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(180 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(210 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(240 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(270 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(300 48 48)"/><rect x="45" y="0" width="6" height="12" rx="1" transform="rotate(330 48 48)"/><circle cx="48" cy="48" r="42"/></svg><span class="face brass"></span><span class="ptr"></span><span class="hub"></span></button>
+  <div class="views" role="group" aria-label="Vistas">
+    <button data-v="skyline" aria-pressed="true">Skyline</button>
+    <button data-v="grace" aria-pressed="false">Seguir a Grace</button>
+    <button data-v="torre" aria-pressed="false">Torre del reloj</button>
+    <button data-v="avenida" aria-pressed="false">Avenida</button>
+    <button data-v="arriba" aria-pressed="false">Desde arriba</button>
   </div>
   <div class="help">Arrastrá para girar · rueda o pellizco para acercar · W A S D o flechas para caminar (Shift corre)</div>
 </div>

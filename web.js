@@ -34,10 +34,10 @@
   window.CAMHOOK = (t, cx) => {
     const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
     if (follow) {
-      const tg = new V3(cx + 1.6, 2.3, 0);
+      const tg = new V3(cx + 1.3, 1.9, 0);
       if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k * k * (3 - 2 * k);
         fly.p1 = new V3(cx - 7.5, 3.6, 4.8); camera.position.lerpVectors(fly.p0, fly.p1, e); ctr.target.lerpVectors(fly.q0, tg, e); if (k >= 1) fly = null; }
-      else if (lastCx !== null) { const d = cx - lastCx; camera.position.x += d; ctr.target.x += d; ctr.target.y += (2.3 - ctr.target.y) * .1; ctr.target.z += (0 - ctr.target.z) * .1; }
+      else if (lastCx !== null) { const d = cx - lastCx; camera.position.x += d; ctr.target.x += d; ctr.target.y += (1.9 - ctr.target.y) * .1; ctr.target.z += (0 - ctr.target.z) * .1; }
       lastCx = cx;
     } else {
       lastCx = null;

@@ -452,7 +452,7 @@ FF.visible = false;
 const TRN = 60, trail = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRN * 3), 3)),
   new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffd28e'), blending: THREE.AdditiveBlending }));
 scene.add(trail);
-const ROOT = new THREE.Group(); scene.add(ROOT); scene.remove(cat); ROOT.add(cat);
+const GS = .8, ROOT = new THREE.Group(); ROOT.scale.setScalar(GS); scene.add(ROOT); scene.remove(cat); ROOT.add(cat);
 const smooth = k => k * k * (3 - 2 * k);
 // ---------------- tomas ----------------
 // cat: x de partida de la gata (null = sin gata) · tram: [x inicial, velocidad] · pole: centro de las estelas en pantalla
@@ -486,21 +486,21 @@ const S = SH[SHOT]; const DURW = S.nb * BEAT; window.DUR = DURW; POLE = S.pole;
 ROOT.visible = S.cat !== null; DF.visible = trail.visible = !!S.df;
 const head0 = head.rotation.z, headY0 = head.position.y, headRY0 = head.rotation.y;
 window.render = t => { TW.value = t;
-  const k = clamp(t / DURW), ph = t / PER + .3, cx = (S.cat ?? 0) + (V * t) % LOOP;
+  const k = clamp(t / DURW), ph = t / PER + .3, cx = (S.cat ?? 0) + (V * GS * t) % LOOP;
   if (S.cat !== null) {
     BOB = .05 * Math.sin(ph * TAU * 2 + .6);
     ROOT.position.set(cx, 0, 0); cat.position.set(-.2, -.5 + BOB, 0);
     buildLegs(ph); CAT.rotation.z = .012 * Math.sin(ph * TAU);
     TAILP.rotation.x = .16 * Math.sin(ph * TAU * .5); TAILP.rotation.z = .05 * Math.sin(ph * TAU * .5 + 1.2); }
-  const dfPos = u => { const c = (S.cat ?? 0) + (V * u) % LOOP; return [c + 5.6 + 1.3 * Math.sin(u * .9) + .5 * Math.sin(u * 2.3), 4.3 + .9 * Math.sin(u * 1.7 + .5) + .3 * Math.sin(u * 4.1), 1.9 * Math.sin(u * .63) + .6 * Math.sin(u * 2.1 + 1)]; };
+  const dfPos = u => { const c = (S.cat ?? 0) + (V * GS * u) % LOOP; return [c + 5.6 + 1.3 * Math.sin(u * .9) + .5 * Math.sin(u * 2.3), 4.3 + .9 * Math.sin(u * 1.7 + .5) + .3 * Math.sin(u * 4.1), 1.9 * Math.sin(u * .63) + .6 * Math.sin(u * 2.1 + 1)]; };
   if (S.df) { const p = dfPos(t), p2 = dfPos(t + .05); DF.position.set(...p);
     DF.rotation.set(0, -Math.atan2(p2[2] - p[2], p2[0] - p[0]), .15 * Math.sin(t * 1.7) + .1);
     for (const w of DFW) w.piv.rotation.x = w.s * (.1 + .55 * Math.sin(t * 52 + w.ph));
     const P = trail.geometry.attributes.position; for (let i = 0; i < TRN; i++) { const q = dfPos(t - i * .035); P.setXYZ(i, q[0] - .9 + (hash(i * 3.1 + Math.floor(t * 30)) - .5) * .2, q[1] - .05 - i * .012, q[2]); } P.needsUpdate = true;
-    const hx = p[0] - (cx + 2.2), hy = p[1] - 3.8, hz = p[2];
+    const hx = p[0] - (cx + 2.2), hy = p[1] - 3.8 * GS, hz = p[2];
     head.rotation.z = head0 + .55 * Math.atan2(hy, Math.max(1, hx)) - .05 + .03 * Math.sin(ph * TAU * 2 + 2.2); head.position.y = headY0 - BOB * .6;
     head.rotation.y = headRY0 - .6 * Math.atan2(hz, Math.max(1, hx)); }
-  FF.visible = !!S.ff; if (S.ff) { const fp = u => { const c = (S.cat ?? 0) + (V * u) % LOOP; return [c + 3.2 + 1.1 * Math.sin(u * 1.3 + 2) + .4 * Math.sin(u * 3.7), 2.6 + .7 * Math.sin(u * 2.1 + 1) + .25 * Math.sin(u * 5.3), -2.4 + 1.2 * Math.sin(u * .8 + 1.5)]; };
+  FF.visible = !!S.ff; if (S.ff) { const fp = u => { const c = (S.cat ?? 0) + (V * GS * u) % LOOP; return [c + 3.2 + 1.1 * Math.sin(u * 1.3 + 2) + .4 * Math.sin(u * 3.7), 2.6 + .7 * Math.sin(u * 2.1 + 1) + .25 * Math.sin(u * 5.3), -2.4 + 1.2 * Math.sin(u * .8 + 1.5)]; };
     const p = fp(t), p2 = fp(t + .05); FF.position.set(...p); FF.rotation.set(0, -Math.atan2(p2[2] - p[2], p2[0] - p[0]), .1 * Math.sin(t * 2));
     for (const w of FFW) w.piv.rotation.y = w.s * .6 * Math.sin(t * 60);
     const pl = .55 + .45 * Math.sin(t * TAU * 129 / 60); FFL.scale.setScalar(.7 + .5 * pl); FFL.material.opacity = .55 + .45 * pl; }     // la luz late al pulso
@@ -559,10 +559,10 @@ window.render = t => { TW.value = t;
   window.CAMHOOK = (t, cx) => {
     const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
     if (follow) {
-      const tg = new V3(cx + 1.6, 2.3, 0);
+      const tg = new V3(cx + 1.3, 1.9, 0);
       if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k * k * (3 - 2 * k);
         fly.p1 = new V3(cx - 7.5, 3.6, 4.8); camera.position.lerpVectors(fly.p0, fly.p1, e); ctr.target.lerpVectors(fly.q0, tg, e); if (k >= 1) fly = null; }
-      else if (lastCx !== null) { const d = cx - lastCx; camera.position.x += d; ctr.target.x += d; ctr.target.y += (2.3 - ctr.target.y) * .1; ctr.target.z += (0 - ctr.target.z) * .1; }
+      else if (lastCx !== null) { const d = cx - lastCx; camera.position.x += d; ctr.target.x += d; ctr.target.y += (1.9 - ctr.target.y) * .1; ctr.target.z += (0 - ctr.target.z) * .1; }
       lastCx = cx;
     } else {
       lastCx = null;

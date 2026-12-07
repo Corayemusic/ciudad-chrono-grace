@@ -269,9 +269,15 @@ for (let x = 60; x < 186; x += 1.6) wireObj(new THREE.BoxGeometry(1.3, .08, 4.2)
   const arch2 = mech(new THREE.TorusGeometry(3.9, .14, 6, 40, Math.PI), g); arch2.position.y = 9.2;
   gear(1.5, 16, 0, 13.4, .2, 0, 0, 0, g); }
 // edificios: manzanas a los dos lados de la avenida y calles que la cruzan; la torre del reloj en la plaza (x 200)
-const WIN = [], CROSS = [122, 160, 240, 280], PLAZA = [200, 0, 22];
+const TW = { value: 0 };
+const twinkle = m => { m.onBeforeCompile = sh => { sh.uniforms.uT = TW;
+  sh.vertexShader = 'uniform float uT; varying float vTw;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  float hh = fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453), h2 = fract(hh * 91.7);
+  vTw = .62 + .38 * (.5 + .5 * sin(uT * (.35 + 1.1 * h2) + hh * 6.2832)) * (.8 + .2 * sin(uT * 2.3 * h2 + hh * 40.));`);
+  sh.fragmentShader = 'varying float vTw;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vTw;'); }; return m; };
+let HMAX = 0; const WIN = [], CROSS = [122, 160, 240, 280], PLAZA = [200, 0, 22];
 function bld(x, z, i, face) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.updateMatrixWorld(true);
-  const kind = hash(i * 3.3), far = clamp((Math.abs(z) - 8) / 60), w = 3.4 + hash(i * 1.1) * 5, d = 3.4 + hash(i * 2.2) * 4, h = 7 + far * 16 + hash(i * 4.4) ** 1.4 * (16 + far * 26), op = .32;
+  const kind = hash(i * 3.3), far = clamp((Math.abs(z) - 8) / 60), w = 3.4 + hash(i * 1.1) * 5, d = 3.4 + hash(i * 2.2) * 4, h = 7 + far * 16 + hash(i * 4.4) ** 1.4 * (16 + far * 26), op = .32; HMAX = Math.max(HMAX, h + 12);
   const winBox = (bw, bh, bd, y0) => { const nx = Math.max(1, Math.floor(bw / 1.1)), ny = Math.max(1, Math.floor(bh / 1.6));
     for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (hash(i * 17 + a * 7 + b * 13 + y0) < .36) { const v = new THREE.Vector3((a + .5) / nx * bw - bw / 2, y0 + (b + .6) / ny * bh, bd / 2 + .08); g.localToWorld(v); WIN.push(v.x, v.y, v.z); } };
   if (kind < .5) { let y = 0, ww = w, dd = d, hh = h; for (let k = 0; k < 3 && hh > 3; k++) { const sg = k === 2 ? hh : hh * (.45 + hash(i + k) * .2), b = new THREE.BoxGeometry(ww, sg, dd); b.translate(0, y + sg / 2, 0); wireObj(b, op, 0, 0, 0, g); winBox(ww, sg, dd, y); y += sg; hh -= sg; ww *= .72; dd *= .72; }
@@ -300,13 +306,13 @@ const CLOCK = {};
     CLOCK.hours = CLOCK.hours || []; CLOCK.hours.push(hh);
     const mh = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.9, .1), BRIGHT); mh.geometry.translate(0, 1.45, 0); mh.position.set(0, 57, 5.02); fg.add(mh); CLOCK.hands.push(mh); gear(1.4, 14, 0, 49.5, 4.1, 0, 0, 0, fg); } }
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WIN, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .8, fog: true }))); }
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .9, fog: true })))); }
 // faroles a lo largo de la avenida
 { const L = [];
   for (let x = 96; x < 186; x += 9) for (const s of [-1, 1]) { const p = new THREE.CylinderGeometry(.06, .09, 4.2, 6); p.translate(0, 2.1, 0); wireObj(p, .45, x, 0, s * 5.6);
     const a = new THREE.BoxGeometry(.9, .06, .06); wireObj(a, .45, x, 4.1, s * 5.3); L.push(x, 3.95, s * 4.95); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffcf8a'), blending: THREE.AdditiveBlending }))); }
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .62, depthWrite: false, color: new THREE.Color('#ffcf8a'), blending: THREE.AdditiveBlending })))); }
 // viaducto del tranvía elevado (a la izquierda de la avenida) y el tranvía
 const VZ = -7.6, VY = 10;
 { for (let x = 70; x < 330; x += 10) { if (Math.abs(x - PLAZA[0]) < 14) continue; const p = new THREE.BoxGeometry(.8, VY, .8); p.translate(0, VY / 2, 0); wireObj(p, .38, x, 0, VZ);
@@ -320,12 +326,12 @@ const TRAM = new THREE.Group(); scene.add(TRAM);
   const pan = new THREE.BoxGeometry(.1, 1.6, 1.2); pan.translate(4, 3.9, 0); wireObj(pan, .55, 0, 0, 0, TRAM); TRAM.position.set(0, VY + .3, VZ); }
 // dirigibles
 const SHIPS = [];
-for (const [x, z, y, sc, v] of [[150, -40, 40, 1.3, 1.2], [190, 35, 52, 1.6, -.9], [250, -70, 60, 2, .6], [120, 60, 34, 1.1, -1.1], [290, 20, 46, 1.4, .8]]) { const g = new THREE.Group(); scene.add(g);
+for (const [x, z, y, sc, v] of [[150, -40, 3, 1.3, 1.2], [190, 35, 9, 1.6, -.9], [250, -70, 14, 2, .6], [120, 60, 0, 1.1, -1.1], [290, 20, 6, 1.4, .8]]) { const g = new THREE.Group(); scene.add(g);
   const hull = new THREE.SphereGeometry(1, 24, 12); hull.scale(7, 2.2, 2.2); wireObj(hull, .45, 0, 0, 0, g);
   const gon = new THREE.BoxGeometry(3, .9, 1.1); gon.translate(0, -2.8, 0); wireObj(gon, .5, 0, 0, 0, g);
   for (const s of [1, -1]) { const fin = new THREE.BoxGeometry(2, .1, 1.6); fin.translate(-6.4, 0, s * 1.4); wireObj(fin, .5, 0, 0, 0, g); }
   const pr = gear(.9, 6, -7.6, 0, 0, 0, Math.PI / 2, 0, g);
-  g.scale.setScalar(sc); g.rotation.y = v > 0 ? 0 : Math.PI; SHIPS.push({ g, x, z, y, v }); }
+  g.scale.setScalar(sc); g.rotation.y = v > 0 ? 0 : Math.PI; SHIPS.push({ g, x, z, y: HMAX + 4 * sc + y, v }); }
 // la libélula mecánica
 const DF = new THREE.Group(); scene.add(DF); const DFW = [];
 { const thx = new THREE.SphereGeometry(1, 16, 10); thx.scale(.34, .22, .2); skin(thx, DF, .45);
@@ -386,7 +392,7 @@ const SH = {
 const S = SH[SHOT]; const DURW = S.nb * BEAT; window.DUR = DURW; POLE = S.pole;
 ROOT.visible = S.cat !== null; DF.visible = trail.visible = !!S.df;
 const head0 = head.rotation.z, headY0 = head.position.y, headRY0 = head.rotation.y;
-window.render = t => {
+window.render = t => { TW.value = t;
   const k = clamp(t / DURW), ph = t / PER + .3, cx = (S.cat ?? 0) + (V * t) % LOOP;
   if (S.cat !== null) {
     BOB = .05 * Math.sin(ph * TAU * 2 + .6);
@@ -424,22 +430,25 @@ window.render = t => {
   const ctr = new OrbitControls(camera, renderer.domElement);
   ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.maxPolarAngle = Math.PI / 2 - .03; ctr.minDistance = 2.5; ctr.maxDistance = 280;
   ctr.screenSpacePanning = false; ctr.zoomSpeed = .9;
-  camera.position.set(64, 62, 150); ctr.target.set(196, 20, -6); camera.fov = 40; camera.far = 900; camera.updateProjectionMatrix();
+  camera.position.set(64, 62, 150); ctr.target.set(196, 27, -6); camera.fov = 40; camera.far = 900; camera.updateProjectionMatrix();
   const VIEWS = {
-    skyline: [[64, 62, 150], [196, 20, -6]],
+    skyline: [[64, 62, 150], [196, 27, -6]],
     torre: [[230, 58, 24], [200, 56, 0]],
     arriba: [[150, 170, 95], [160, 0, 0]],
     avenida: [[94, 2.6, 2.6], [150, 4, 0]],
   };
   let mode = 'skyline', fly = null, lastCx = null, follow = false;
   const btns = [...document.querySelectorAll('[data-v]')];
-  const mark = v => btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  const dial = document.querySelector('.dial'), ptr = dial && dial.querySelector('.ptr'), teeth = dial && dial.querySelector('.teeth'); let cur = 0, spin = 0;
+  const mark = v => { btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); const k = btns.findIndex(b => b.dataset.v === v);
+    if (dial) { dial.classList.toggle('free', k < 0); if (k >= 0) { spin += (k - cur) * 45; cur = k; ptr.style.transform = `rotate(${btns[k].dataset.a}deg)`; teeth.style.transform = `rotate(${spin}deg)`; } } };
   function go(v) {
     mode = v; mark(v); follow = v === 'grace';
     const to = follow ? null : VIEWS[v];
     fly = { t0: performance.now(), p0: camera.position.clone(), q0: ctr.target.clone(), p1: to ? new V3(...to[0]) : null, q1: to ? new V3(...to[1]) : null };
   }
   btns.forEach(b => b.addEventListener('click', () => go(b.dataset.v)));
+  if (dial) { dial.querySelector('.knob').addEventListener('click', () => go(btns[(cur + 1) % btns.length].dataset.v)); mark('skyline'); }
   ctr.addEventListener('start', () => { if (fly && !follow) { fly = null; } if (!follow) mark(''); });
   // caminar con WASD / flechas, en el plano del suelo
   const K = {};
@@ -468,11 +477,30 @@ window.render = t => {
     camera.position.y = Math.max(camera.position.y, 1.2);
     ctr.update();
   };
-  function size() { const w = innerWidth, h = innerHeight; if (!w || !h) return; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
   const t0 = performance.now(); let started = false;
   function tick() { window.render((performance.now() - t0) / 1000);
     if (!started) { started = true; document.body.classList.add('ready'); }
     requestAnimationFrame(tick); }
   tick();
+}
+
+// ---------------- música: loop de las dos primeras partes (instrumental) ----------------
+{
+  const btn = document.querySelector('.snd'), B0 = .1045, BAR = 4 * 60 / 129.2, LS = B0, LE = B0 + 28 * BAR;
+  let ctx = null, buf = null, src = null, gain = null, loading = null;
+  const load = () => loading || (loading = fetch('musica.mp3').then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => (buf = b)));
+  async function on() {
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); gain = ctx.createGain(); gain.connect(ctx.destination); }
+    await ctx.resume(); await load();
+    src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = LS; src.loopEnd = Math.min(LE, buf.duration); src.connect(gain);
+    gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setValueAtTime(0, ctx.currentTime); gain.gain.linearRampToValueAtTime(.85, ctx.currentTime + 1.2);
+    src.start(0, LS);
+  }
+  function off() { if (!src) return; const s = src; src = null; const n = ctx.currentTime;
+    gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.linearRampToValueAtTime(0, n + .5); s.stop(n + .55); }
+  btn.addEventListener('click', async () => { const play = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', play);
+    try { play ? await on() : off(); } catch (e) { btn.setAttribute('aria-pressed', false); console.warn(e); } });
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 }

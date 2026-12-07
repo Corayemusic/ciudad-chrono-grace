@@ -342,12 +342,6 @@ function bld(x, z, i, face) { const g = new THREE.Group(); g.position.set(x, 0, 
     bld(x + (hash(i * 1.9) - .5) * 2, z, i++, sd > 0 ? Math.PI : 0); } }
 // torre del reloj
 const CLOCK = {};
-const LEMA = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 416; const x = c.getContext('2d');
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 600 128px Georgia, "Times New Roman", serif';
-  x.shadowColor = 'rgba(255,207,138,.9)'; x.shadowBlur = 18; x.fillStyle = '#ffdca6';
-  x.fillText('acá no pasa', 512, 120); x.fillText('el tiempo', 512, 296);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); })();
 { const g = new THREE.Group(); g.position.set(PLAZA[0], 0, 0); g.rotation.y = -Math.PI / 2; scene.add(g);
   const base = new THREE.CylinderGeometry(11, 12, 1.2, 24); base.translate(0, .6, 0); wireObj(base, .35, 0, 0, 0, g);
   const b = new THREE.BoxGeometry(8, 52, 8); b.translate(0, 26, 0); wireObj(b, .42, 0, 0, 0, g);
@@ -357,8 +351,6 @@ const LEMA = (() => { const c = document.createElement('canvas'); c.width = 1024
   CLOCK.hands = [];
   for (let f = 0; f < 4; f++) { const fg = new THREE.Group(); fg.rotation.y = f * Math.PI / 2; g.add(fg);
     const face = mech(new THREE.TorusGeometry(3.6, .28, 8, 48), fg); face.position.set(0, 57, 4.9);
-    { const tl = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.6), LEMA), sl = Math.atan(4.95 / 16), hb = 3.1;   // en cada cara de la aguja
-      tl.position.set(0, 62 + hb, 4.95 * (1 - hb / 16) + .06); tl.rotation.x = -sl; fg.add(tl); }
     const disk = new THREE.Mesh(new THREE.CircleGeometry(3.5, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf8a'), transparent: true, opacity: .2 })); disk.position.set(0, 57, 4.85); fg.add(disk);
     for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, m = new THREE.Mesh(new THREE.BoxGeometry(.28, .9, .1), BRIGHT); m.position.set(Math.sin(a) * 2.9, 57 + Math.cos(a) * 2.9, 4.95); m.rotation.z = -a; fg.add(m); }
     const hh = new THREE.Mesh(new THREE.BoxGeometry(.32, 2, .1), BRIGHT); hh.geometry.translate(0, 1, 0); hh.position.set(0, 57, 5); hh.rotation.z = -1.1; fg.add(hh);

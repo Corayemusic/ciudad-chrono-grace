@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const W = innerWidth || 1280, H = innerHeight || 720, TAU = Math.PI * 2, DUR = 4; window.DUR = 5;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, eio = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
@@ -39,24 +40,30 @@ function drawBG(t) { const x = BGX;
 scene.fog = new THREE.Fog(0x1a0818, 40, 300);
 
 // ---------------- materiales ----------------
-const fillMat = (rim = 1, base = .14) => new THREE.ShaderMaterial({
-  uniforms: { uGold: { value: GOLD }, uRim: { value: rim }, uBase: { value: base } },
+const OLDMAT = new URLSearchParams(location.search).get('mat') === 'old';
+const fillMat = (rim = 1, base = .14) => new THREE.ShaderMaterial({ defines: OLDMAT ? { OLD: 1 } : {},
+  uniforms: { uGold: { value: GOLD }, uG0: { value: GOLD.r }, uRim: { value: rim }, uBase: { value: base } },
   vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform vec3 uGold; uniform float uRim, uBase; varying vec3 vN; varying vec3 vV;
+  fragmentShader: `uniform vec3 uGold; uniform float uRim, uBase, uG0; varying vec3 vN; varying vec3 vV;
     void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float f = pow(1. - clamp(dot(n, normalize(vV)), 0., 1.), 2.6);
       vec3 L = normalize((viewMatrix * vec4(.35, 1., .45, 0.)).xyz); float d = max(dot(n, L), 0.);
-      vec3 col = vec3(.028, .008, .026) + uGold * (f * .38 * uRim + d * uBase * .75) + vec3(.02, .005, .015) * (1. - d);
+      float w = clamp((dot(n, L) + .35) / 1.35, 0., 1.), sh = pow(w, 1.8);                                  // luz envolvente: redondea el volumen
+      vec3 H = normalize(L + normalize(vV)); float sp = pow(max(dot(n, H), 0.), 28.);                       // brillo metálico chico
+      float kR = clamp(uGold.r / uG0, 0., 1.); vec3 col = (vec3(.022, .006, .02) + vec3(.03, .008, .024) * (1. - sh)) * kR + uGold * (.035 + sh * uBase * .6 + f * .24 * uRim) + uGold * sp * .3 * uBase;   // sombra ciruela y brillo dorado, como Grace en la ciudad
+      #ifdef OLD
+      col = vec3(.028, .008, .026) + uGold * (f * .38 * uRim + d * uBase * .75) + vec3(.02, .005, .015) * (1. - d);
+      #endif
       gl_FragColor = vec4(col, 1.); }`,
   polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
-const MAT = { skin: fillMat(1, .12), mech: fillMat(1.3, .22) };
-const WIRE = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: .3 });
-const EDGE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .6 });
+const MAT = OLDMAT ? { skin: fillMat(1.5, .3), mech: fillMat(1.7, .42) } : { skin: fillMat(1.0, .78), mech: fillMat(1.2, .88) }; // el mismo acabado que el duende, en su dorado
+const WIRE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .55 });
+const EDGE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .85 });
 const BRIGHT = new THREE.MeshBasicMaterial({ color: new THREE.Color(GL).multiplyScalar(.7) });
 const GLOW = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf8a').multiplyScalar(.8) });
 let cat = new THREE.Group(); const CAT = cat; scene.add(cat); const GEARS = [];
 function skin(geo, parent = cat, wireOp = .3) {   // pieza orgánica: relleno + malla de triángulos
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, MAT.skin));
-  const w = new THREE.LineSegments(new THREE.WireframeGeometry(geo), wireOp === .3 ? WIRE : new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: wireOp })); g.add(w);
+  const w = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 16), WIRE); g.add(w);   // solo bordes, como el duende
   parent.add(g); return g;
 }
 function mech(geo, parent = cat, ang = 25) {        // pieza mecánica: relleno metálico + aristas nítidas
@@ -66,9 +73,9 @@ const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.
 
 // ---------------- loft: tubo con secciones elípticas a lo largo de un eje ----------------
 function loft(spine, rad, o = {}) {
-  const { segs = 24, step = .075, th0 = 0, th1 = TAU, caps = true, scale = 1 } = o;
+  const { segs = 24, step = .075, th0 = 0, th1 = TAU, caps = true, scale = 1, nst = 0 } = o;
   const curve = new THREE.CatmullRomCurve3(spine.map(p => new THREE.Vector3(p[0], p[1], p[2] || 0)), false, 'centripetal');
-  const n = spine.length, steps = Math.max(4, Math.ceil(curve.getLength() / step));
+  const n = spine.length, steps = nst || Math.max(4, Math.ceil(curve.getLength() / step));
   const rAt = u => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), k = f - i, s = k * k * (3 - 2 * k); return [lerp(rad[i][0], rad[i + 1][0], s) * scale, lerp(rad[i][1], rad[i + 1][1], s) * scale]; };
   const pos = [], idx = [], Z = new THREE.Vector3(0, 0, 1), closed = th1 - th0 >= TAU - 1e-6, cols = closed ? segs : segs + 1;
   for (let i = 0; i <= steps; i++) { const u = i / steps, C = curve.getPoint(u), T = curve.getTangent(u), U = new THREE.Vector3().crossVectors(Z, T).normalize(), [rz, ry] = rAt(u);
@@ -77,7 +84,7 @@ function loft(spine, rad, o = {}) {
   if (caps && closed) for (const [i, flip] of [[0, true], [steps, false]]) { const C = curve.getPoint(i / steps), ci = pos.length / 3; pos.push(C.x, C.y, C.z);
     for (let j = 0; j < segs; j++) { const a = i * cols + j, b = i * cols + (j + 1) % segs; flip ? idx.push(ci, b, a) : idx.push(ci, a, b); } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  geo.userData = { curve, rAt }; return geo;
+  geo.userData = { curve, rAt, steps, cols }; return geo;
 }
 // ---------------- piezas mecánicas ----------------
 function gearGeo(r, n, th = .08, holes = 5) {
@@ -141,6 +148,7 @@ const HEADG = (() => { const g = new THREE.SphereGeometry(1, 56, 40), P = g.attr
   g.computeVertexNormals(); return g; })();
 skin(HEADG, head, .3);
 const surf = (y, z) => { const P = HEADG.attributes.position; let best = 1e9, bx = 0; for (let i = 0; i < P.count; i++) { if (P.getX(i) <= 0) continue; const d = (P.getY(i) - y) ** 2 + (P.getZ(i) - z) ** 2; if (d < best) { best = d; bx = P.getX(i); } } return bx; };
+const GOG = [];
 for (const sgn of [1, -1]) {
   // orejas grandes de base ancha, abiertas hacia los lados, con pabellón interior
   const eg = at(new THREE.Group(), -.06, .42, .3 * sgn, .42 * sgn, 0, .12); head.add(eg);
@@ -148,7 +156,7 @@ for (const sgn of [1, -1]) {
   const ei = new THREE.ConeGeometry(.21, .34, 10, 3); ei.translate(0, .19, 0); ei.scale(.3, 1, 1); const inn = skin(ei, eg, .6); inn.position.x = .07;
   // antiparras sobre los ojos: lente grande con aro, vidrio, remaches; el ojo brilla detrás
   const ey = .1, ez = .25 * sgn, ex = surf(ey, ez);
-  const lg = at(new THREE.Group(), ex, ey, ez, 0, -.32 * sgn, 0); head.add(lg); if (sgn > 0) ANC.goggle = lg;
+  const lg = at(new THREE.Group(), ex, ey, ez, 0, -.32 * sgn, 0); head.add(lg); if (sgn > 0) ANC.goggle = lg; GOG.push([lg, sgn]);
   const cyl = mech(new THREE.CylinderGeometry(.2, .22, .16, 32, 1, true), lg, 40); cyl.rotation.z = -Math.PI / 2; cyl.position.x = .04;
   for (const [x, r, t] of [[.12, .2, .03], [-.03, .23, .035]]) { const tr = mech(new THREE.TorusGeometry(r, t, 6, 40), lg, 12); tr.rotation.y = Math.PI / 2; tr.position.x = x; }
   const glass = new THREE.Mesh(new THREE.CircleGeometry(.19, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0'), transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false })); glass.rotation.y = Math.PI / 2; glass.position.x = .1; lg.add(glass);
@@ -161,22 +169,27 @@ for (const sgn of [1, -1]) {
 }
 { // puente de las antiparras y correa alrededor de la cabeza
   const bx = surf(.12, 0); const br = mech(new THREE.BoxGeometry(.06, .05, .16), head); at(br, bx + .05, .12, 0);
-  const st = mech(new THREE.TorusGeometry(1, .045, 8, 64), head, 40); st.rotation.x = Math.PI / 2; st.scale.set(.56, .6, 1); st.position.set(-.04, .12, 0); st.rotation.set(Math.PI / 2, 0, 0); st.scale.set(.56, .63, 1.1);
+  // la correa nace en el borde exterior de cada aro (oculta detrás del aro) y da la vuelta por la nuca: nunca cruza el lente
+  { const att = GOG.map(([lg, sg]) => { lg.updateMatrix(); return new THREE.Vector3(-.05, 0, .2 * sg).applyMatrix4(lg.matrix); });
+    const ell = f => new THREE.Vector3(-.04 + .56 * Math.cos(f), .12, .63 * Math.sin(f));
+    const pa = att.find((_, i) => GOG[i][1] > 0), pb = att.find((_, i) => GOG[i][1] < 0), f0 = Math.asin(Math.min(.99, pa.z / .63)) + .12;
+    const pts = [pa]; for (let k = 0; k <= 24; k++) pts.push(ell(f0 + (2 * Math.PI - 2 * f0) * k / 24)); pts.push(pb);
+    mech(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .045, 8, false), head, 40); }
   // nariz triangular y boca
   const ny = -.12, nx = surf(ny, 0); const nose = mech(new THREE.ConeGeometry(.08, .12, 3), head); at(nose, nx + .02, ny, 0, 0, 0, Math.PI); nose.rotation.set(Math.PI / 2, 0, Math.PI); nose.scale.set(1, 1, .5); nose.rotation.order = 'XYZ';
   const my = -.24, mx0 = surf(my, 0) + .01, mp = [];
   for (const sgn of [1, -1]) { mp.push(new THREE.Vector3(nx + .01, ny - .04, 0), new THREE.Vector3(mx0, my, 0)); mp.push(new THREE.Vector3(mx0, my, 0), new THREE.Vector3(surf(my - .03, .1 * sgn) + .01, my - .02, .11 * sgn)); }
   head.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(mp), new THREE.LineBasicMaterial({ color: GL }))); }
 // peto del arnés en el pecho, con remaches
-{ const pl = bandOn(BODY, .76, .84, 1.1, { th0: Math.PI - .95, th1: Math.PI + .95, segs: 14 });
-  const { curve, rAt } = BODY.userData; for (const u of [.765, .835]) { const C = curve.getPoint(u), T = curve.getTangent(u), U = new THREE.Vector3(-T.y, T.x, 0), [rz, ry] = rAt(u);
-    for (let k = 0; k < 5; k++) { const th = Math.PI - .8 + k * .4; rivet(C.x + U.x * ry * 1.12 * Math.cos(th), C.y + U.y * ry * 1.12 * Math.cos(th), rz * 1.12 * Math.sin(th), .022); } } }
+{ const pl = bandOn(BODY, .815, .855, 1.12, { th0: Math.PI - .55, th1: Math.PI + .55, segs: 10 });
+  const { curve, rAt } = BODY.userData; for (const u of [.82, .85]) { const C = curve.getPoint(u), T = curve.getTangent(u), U = new THREE.Vector3(-T.y, T.x, 0), [rz, ry] = rAt(u);
+    for (let k = 0; k < 3; k++) { const th = Math.PI - .38 + k * .38; rivet(C.x + U.x * ry * 1.12 * Math.cos(th), C.y + U.y * ry * 1.12 * Math.cos(th), rz * 1.12 * Math.sin(th), .022); } } }
 // collar con hebilla y argolla
 { const c = bandOn(BODY, .83, .875, 1.16, { segs: 32 });
   const bk = mech(new THREE.BoxGeometry(.2, .2, .08), cat); at(bk, 1.86, 3.18, .02, 0, 0, .6);
   const ring = mech(new THREE.TorusGeometry(.1, .022, 8, 24), cat); at(ring, 1.92, 2.98, 0, 0, 0, .6); ANC.collar = bk; }
 // arnés: dos bandas alrededor del torso + montura sobre el lomo
-bandOn(BODY, .55, .585, 1.07); bandOn(BODY, .41, .44, 1.07);
+bandOn(BODY, .55, .585, 1.07, { th0: -1.35, th1: 1.35, segs: 20 }); bandOn(BODY, .41, .44, 1.07, { th0: -1.35, th1: 1.35, segs: 20 });
 bandOn(BODY, .36, .64, 1.06, { th0: -1.05, th1: 1.05, segs: 16 });
 ANC.harness = new THREE.Object3D(); ANC.harness.position.set(.72, 2.4, .5); cat.add(ANC.harness);
 // remaches del arnés
@@ -194,22 +207,47 @@ for (const u of [.565, .425]) { const { curve } = BODY.userData, p = curve.getPo
   const base = mech(new THREE.BoxGeometry(1.25, .07, .8), pk); at(base, 0, -.34, 0);
   ANC.pack = new THREE.Object3D(); ANC.pack.position.set(.3, .95, .05); pk.add(ANC.pack); }
 // ---------------- patas ----------------
+let BODYN = null;
+const smoothstep01 = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+function legSkin(geo, parent = cat) {
+  const P = geo.attributes.position, N = geo.attributes.normal, { steps, cols } = geo.userData, L = [];
+  if (BODYN) { const n = new THREE.Vector3(), bn = new THREE.Vector3();
+    for (let i = 0; i <= steps; i++) { const u = i / steps; if (u > .7) continue;   // donde la pata toca el cuerpo o el anca: la misma luz que ellos
+      for (let j = 0; j < cols; j++) { const k = i * cols + j, x = P.getX(k), y = P.getY(k), z = P.getZ(k); let best = 1e9, bi = 0;
+        for (let q = 0; q < BODYN.n; q++) { const dx = BODYN.p[q * 3] - x, dy = BODYN.p[q * 3 + 1] - y, dz = BODYN.p[q * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < best) { best = d; bi = q; } }
+        const w = 1 - smoothstep01((Math.sqrt(best) - .04) / .32); if (w <= 0) continue;
+        bn.set(BODYN.nn[bi * 3], BODYN.nn[bi * 3 + 1], BODYN.nn[bi * 3 + 2]); n.fromBufferAttribute(N, k); if (bn.dot(n) < 0) bn.negate(); n.lerp(bn, w).normalize(); N.setXYZ(k, n.x, n.y, n.z); } }
+    N.needsUpdate = true; }
+  const g = new THREE.Group(); g.add(new THREE.Mesh(geo, MAT.skin));
+  const V = (i, j) => [P.getX(i * cols + j % cols), P.getY(i * cols + j % cols), P.getZ(i * cols + j % cols)];
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.add(new THREE.LineSegments(lg, WIRE)); parent.add(g); return g; }
 let BOB = 0;
 function leg(front, ph, zs) {
-  const z = zs * (front ? .34 : .38), [fx, fy0] = foot(ph), fy = fy0 + .5 - BOB, dim = zs < 0;
+  const z = zs * (front ? .34 : .5), [fx, fy0] = foot(ph), fy = fy0 * (front ? 1 : .72) + .5 - BOB, dim = zs < 0;
   let chain, rad;
   if (front) { const sx = tfx(1.18), sy = 2.8, [ex, ey, wx, wy] = ik(sx, sy, sx + fx + .06, fy + .3, 1.05, 1.0, -1);
-    chain = [[sx + .04, sy + .2], [sx, sy], [ex, ey], [(ex + wx) / 2, (ey + wy) / 2], [wx, wy], [wx + .06, fy + .14]];
-    rad = [[.24, .4], [.31, .54], [.2, .29], [.15, .19], [.12, .15], [.12, .14]];
-    { const o = zs, f = dim; disc(.32, sx, sy, z + .44 * o, cat, f); disc(.2, ex, ey, z + .27 * o, cat, f); disc(.14, wx, wy, z + .18 * o, cat, f); strap([sx, sy], [ex, ey], .13, z + .36 * o); } }
-  else { const hx = -1.32, hy = 2.86, px = hx + fx, [nx, ny, kx, ky] = ik(hx, hy, px - .3, fy + .74, .9, .84, 1);
-    chain = [[hx - .06, hy + .22], [hx, hy], [nx, ny], [(nx + kx) / 2, (ny + ky) / 2], [kx, ky], [px - .04, fy + .14]];
-    rad = [[.26, .4], [.34, .58], [.18, .3], [.15, .19], [.12, .15], [.12, .14]];
-    { const o = zs, f = dim; disc(.4, hx, hy, z + .42 * o, cat, f); disc(.22, nx, ny, z + .25 * o, cat, f); disc(.15, kx, ky, z + .18 * o, cat, f); strap([hx, hy], [nx, ny], .15, z + .34 * o); strap([nx, ny], [kx, ky], .1, z + .2 * o); } }
-  skin(loft(chain.map(p => [p[0], p[1], z]), rad.map(([a, b]) => [a * 1.25, b * 1.18]), { segs: 20, step: .07 }));
+    chain = [[sx + .02, sy + .3], [sx, sy], [ex, ey], [(ex + wx) / 2, (ey + wy) / 2], [wx, wy], [wx + .06, fy + .14]];
+    rad = [[.09, .22], [.15, .38], [.18, .29], [.15, .19], [.12, .15], [.12, .14]];
+    { const o = zs, f = dim; disc(.32, sx, sy, z + .54 * o, cat, f); disc(.2, ex, ey, z + .27 * o, cat, f); disc(.14, wx, wy, z + .18 * o, cat, f); strap([sx, sy], [ex, ey], .13, z + .42 * o); } }
+  else { const hx = -1.32, hy = 2.86, px = hx + fx, [nx, ny, kx, ky] = ik(hx, hy, px - .3, fy + .74, .9, .84, .72);   // rodilla: se dobla menos y no sube hasta la panza
+    chain = [[hx - .04, hy + .28], [hx, hy], [nx, ny], [(nx + kx) / 2, (ny + ky) / 2], [kx, ky], [px - .04, fy + .14]];
+    rad = [[.12, .3], [.24, .52], [.18, .3], [.15, .19], [.12, .15], [.12, .14]];
+    { const o = zs, f = dim; disc(.4, hx, hy, z + .56 * o, cat, f); disc(.22, nx, ny, z + .25 * o, cat, f); disc(.15, kx, ky, z + .18 * o, cat, f); strap([hx, hy], [nx, ny], .15, z + .42 * o); strap([nx, ny], [kx, ky], .1, z + .2 * o); } }
+  // eje redondeado (Chaikin): las rodillas dobladas quedan como curva suave y el tubo no se pliega por dentro
+  let sp = chain.map((p, i) => [p[0], p[1], rad[i][0] * 1.25, rad[i][1] * 1.18]);
+  for (let it = 0; it < 3; it++) { const o = [sp[0]]; for (let i = 0; i < sp.length - 1; i++) { const a = sp[i], b = sp[i + 1];
+      o.push(a.map((v, k) => .75 * v + .25 * b[k]), a.map((v, k) => .25 * v + .75 * b[k])); } o.push(sp[sp.length - 1]); sp = o; }
+  const lg = loft(sp.map(p => [p[0], p[1], z]), sp.map(p => [p[2], p[3]]), { segs: 20, nst: 48 });
+  { const P = lg.attributes.position, { steps, cols } = lg.userData, A = P.array;   // suavizado a lo largo de la pata: borra pliegues
+    for (let it = 0; it < 4; it++) for (let j = 0; j < cols; j++) { let prev = [A[j * 3], A[j * 3 + 1], A[j * 3 + 2]];
+      for (let i = 1; i < steps; i++) { const q = (i * cols + j) * 3, n = ((i + 1) * cols + j) * 3, cur = [A[q], A[q + 1], A[q + 2]];
+        for (let k = 0; k < 3; k++) A[q + k] = .5 * cur[k] + .25 * (prev[k] + A[n + k]); prev = cur; } }
+    lg.computeVertexNormals(); }
+  legSkin(lg);
   const last = chain[chain.length - 1], pw = new THREE.SphereGeometry(1, 20, 12); pw.scale(.34, .14, .25); skin(pw, cat, .35).position.set(last[0] + .1, fy + .12, z);
   for (let k = 0; k < 3; k++) { const t = new THREE.SphereGeometry(.07, 10, 8); skin(t, cat, .4).position.set(last[0] + .3, fy + .07, z + (k - 1) * .11); }
 }
+const HAUNCH = [];
 const LEGS = new THREE.Group(); CAT.add(LEGS);
 function buildLegs(PH) {
   for (const o of [...LEGS.children]) { o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); LEGS.remove(o); }
@@ -247,7 +285,19 @@ function tfx(x) { const TX0 = -1.4, TX1 = 1.0, TC = .7, TD = (TX1 - TX0) * (1 - 
         P.needsUpdate = true; node.geometry.computeBoundingBox(); node.geometry.computeBoundingSphere(); } }
     for (const c of [...node.children]) visit(c); };
   visit(CAT); }
-
+{ let bm0 = null; CAT.traverse(o => { if (o.isMesh && o.geometry === BODY) bm0 = o; });
+  const P = BODY.attributes.position, v = new THREE.Vector3(), HX = [[-1.32, 2.62, .55, .7, .3], [tfx(1.18), 2.66, .45, .55, .2]];
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); let d = 0;
+    for (const [cx, cy, sx, sy, A] of HX) d += A * Math.exp(-(((v.x - cx) / sx) ** 2) - (((v.y - cy) / sy) ** 2));
+    v.z += Math.sign(v.z) * d * smoothstep01(Math.abs(v.z) / .45); P.setXYZ(i, v.x, v.y, v.z); }
+  P.needsUpdate = true; BODY.computeVertexNormals(); BODY.computeBoundingSphere();
+  const ln = bm0.parent.children.find(o => o.isLineSegments); if (ln) { ln.geometry.dispose(); ln.geometry = new THREE.EdgesGeometry(BODY, 16); } }
+{ CAT.updateMatrixWorld(true); const Ci = CAT.matrixWorld.clone().invert(); let bm = null; CAT.traverse(o => { if (o.isMesh && o.geometry === BODY) bm = o; });
+  const M = new THREE.Matrix4().multiplyMatrices(Ci, bm.matrixWorld), Nm = new THREE.Matrix3().getNormalMatrix(M), g = BODY.clone(); g.computeVertexNormals();
+  const P = g.attributes.position, Nn = g.attributes.normal, p = [], nn = [], v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); p.push(v.x, v.y, v.z); v.fromBufferAttribute(Nn, i).applyMatrix3(Nm).normalize(); nn.push(v.x, v.y, v.z); }
+  for (const hm of HAUNCH) { const M2 = new THREE.Matrix4().multiplyMatrices(Ci, hm.matrixWorld), N3 = new THREE.Matrix3().getNormalMatrix(M2), P2 = hm.geometry.attributes.position, N2 = hm.geometry.attributes.normal; for (let i = 0; i < P2.count; i++) { v.fromBufferAttribute(P2, i).applyMatrix4(M2); p.push(v.x, v.y, v.z); v.fromBufferAttribute(N2, i).applyMatrix3(N3).normalize(); nn.push(v.x, v.y, v.z); } }
+  BODYN = { p, nn, n: p.length / 3 }; buildLegs(.3); }
 // ================= LLÉVAME · paisajes de la ciudad (una toma por ?shot=) =================
 const DARK = new THREE.MeshBasicMaterial({ color: 0x0c040b, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 const lineMat = op => new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: op });

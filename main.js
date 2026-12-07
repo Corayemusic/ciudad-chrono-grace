@@ -40,7 +40,7 @@ function drawBG(t) { const x = BGX;
 scene.fog = new THREE.Fog(0x1a0818, 40, 300);
 
 // ---------------- materiales ----------------
-const OLDMAT = new URLSearchParams(location.search).get('mat') === 'old';
+const OLDMAT = new URLSearchParams(location.search).get('mat') !== 'macizo';   // en la web: el material de malla luminosa (?mat=macizo para el nuevo)
 const fillMat = (rim = 1, base = .14) => new THREE.ShaderMaterial({ defines: OLDMAT ? { OLD: 1 } : {},
   uniforms: { uGold: { value: GOLD }, uG0: { value: GOLD.r }, uRim: { value: rim }, uBase: { value: base } },
   vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
@@ -55,15 +55,15 @@ const fillMat = (rim = 1, base = .14) => new THREE.ShaderMaterial({ defines: OLD
       #endif
       gl_FragColor = vec4(col, 1.); }`,
   polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
-const MAT = OLDMAT ? { skin: fillMat(1.5, .3), mech: fillMat(1.7, .42) } : { skin: fillMat(1.0, .78), mech: fillMat(1.2, .88) }; // el mismo acabado que el duende, en su dorado
-const WIRE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .55 });
-const EDGE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .85 });
+const MAT = OLDMAT ? { skin: fillMat(1, .12), mech: fillMat(1.3, .22) } : { skin: fillMat(1.0, .78), mech: fillMat(1.2, .88) }; // el mismo acabado que el duende, en su dorado
+const WIRE = OLDMAT ? new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: .3 }) : new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .55 });
+const EDGE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: OLDMAT ? .6 : .85 });
 const BRIGHT = new THREE.MeshBasicMaterial({ color: new THREE.Color(GL).multiplyScalar(.7) });
 const GLOW = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf8a').multiplyScalar(.8) });
 let cat = new THREE.Group(); const CAT = cat; scene.add(cat); const GEARS = [];
 function skin(geo, parent = cat, wireOp = .3) {   // pieza orgánica: relleno + malla de triángulos
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, MAT.skin));
-  const w = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 16), WIRE); g.add(w);   // solo bordes, como el duende
+  const w = new THREE.LineSegments(OLDMAT ? new THREE.WireframeGeometry(geo) : new THREE.EdgesGeometry(geo, 16), WIRE); g.add(w);   // solo bordes, como el duende
   parent.add(g); return g;
 }
 function mech(geo, parent = cat, ang = 25) {        // pieza mecánica: relleno metálico + aristas nítidas
@@ -220,7 +220,7 @@ function legSkin(geo, parent = cat) {
     N.needsUpdate = true; }
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, MAT.skin));
   const V = (i, j) => [P.getX(i * cols + j % cols), P.getY(i * cols + j % cols), P.getZ(i * cols + j % cols)];
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.add(new THREE.LineSegments(lg, WIRE)); parent.add(g); return g; }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.add(new THREE.LineSegments(OLDMAT ? new THREE.WireframeGeometry(geo) : lg, WIRE)); parent.add(g); return g; }
 let BOB = 0;
 function leg(front, ph, zs) {
   const z = zs * (front ? .34 : .5), [fx, fy0] = foot(ph), fy = fy0 * (front ? 1 : .72) + .5 - BOB, dim = zs < 0;
@@ -291,7 +291,7 @@ function tfx(x) { const TX0 = -1.4, TX1 = 1.0, TC = .7, TD = (TX1 - TX0) * (1 - 
     for (const [cx, cy, sx, sy, A] of HX) d += A * Math.exp(-(((v.x - cx) / sx) ** 2) - (((v.y - cy) / sy) ** 2));
     v.z += Math.sign(v.z) * d * smoothstep01(Math.abs(v.z) / .45); P.setXYZ(i, v.x, v.y, v.z); }
   P.needsUpdate = true; BODY.computeVertexNormals(); BODY.computeBoundingSphere();
-  const ln = bm0.parent.children.find(o => o.isLineSegments); if (ln) { ln.geometry.dispose(); ln.geometry = new THREE.EdgesGeometry(BODY, 16); } }
+  const ln = bm0.parent.children.find(o => o.isLineSegments); if (ln) { ln.geometry.dispose(); ln.geometry = OLDMAT ? new THREE.WireframeGeometry(BODY) : new THREE.EdgesGeometry(BODY, 16); } }
 { CAT.updateMatrixWorld(true); const Ci = CAT.matrixWorld.clone().invert(); let bm = null; CAT.traverse(o => { if (o.isMesh && o.geometry === BODY) bm = o; });
   const M = new THREE.Matrix4().multiplyMatrices(Ci, bm.matrixWorld), Nm = new THREE.Matrix3().getNormalMatrix(M), g = BODY.clone(); g.computeVertexNormals();
   const P = g.attributes.position, Nn = g.attributes.normal, p = [], nn = [], v = new THREE.Vector3();

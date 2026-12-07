@@ -37,7 +37,7 @@ function drawBG(t) { const x = BGX;
     x.strokeStyle = lil ? `rgba(190,160,255,${o})` : `rgba(255,226,200,${o})`; x.lineWidth = .5 + hash(i * 5.3) * 1.1;
     x.beginPath(); x.arc(POLE[0], POLE[1], r, a, a + l); x.stroke(); }
   BGT.needsUpdate = true; }
-scene.fog = new THREE.Fog(0x1a0818, 40, 300);
+scene.fog = new THREE.Fog(0x1a0818, 45, 430);
 
 // ---------------- materiales ----------------
 const OLDMAT = new URLSearchParams(location.search).get('mat') !== 'macizo';   // en la web: el material de malla luminosa (?mat=macizo para el nuevo)
@@ -329,7 +329,7 @@ let HMAX = 0; const WIN = [], WINL = [], XEND = LITE ? 330 : 420, NROW = LITE ? 
 function bld(x, z, i, face) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.updateMatrixWorld(true);
   const kind = hash(i * 3.3), far = clamp((Math.abs(z) - 8) / 60), w = 3.4 + hash(i * 1.1) * 5, d = 3.4 + hash(i * 2.2) * 4, h = 7 + far * 16 + hash(i * 4.4) ** 1.4 * (16 + far * 26), op = .32; HMAX = Math.max(HMAX, h + 12);
   const winBox = (bw, bh, bd, y0) => { const nx = Math.max(1, Math.floor(bw / 1.1)), ny = Math.max(1, Math.floor(bh / 1.6));
-    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (hash(i * 17 + a * 7 + b * 13 + y0) < .36) { const v = new THREE.Vector3((a + .5) / nx * bw - bw / 2, y0 + (b + .6) / ny * bh, bd / 2 + .08); g.localToWorld(v); (hash(i * 5.3 + a * 1.7 + b * 2.9) < .16 ? WINL : WIN).push(v.x, v.y, v.z); } };
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (hash(i * 17 + a * 7 + b * 13 + y0) < .36) { const v = new THREE.Vector3((a + .5) / nx * bw - bw / 2, y0 + (b + .6) / ny * bh, bd / 2 + .08); g.localToWorld(v); WIN.push(v.x, v.y, v.z); } };
   if (kind < .5) { let y = 0, ww = w, dd = d, hh = h; for (let k = 0; k < 3 && hh > 3; k++) { const sg = k === 2 ? hh : hh * (.45 + hash(i + k) * .2), b = new THREE.BoxGeometry(ww, sg, dd); b.translate(0, y + sg / 2, 0); wireObj(b, op, 0, 0, 0, g); winBox(ww, sg, dd, y); y += sg; hh -= sg; ww *= .72; dd *= .72; }
     if (hash(i * 9) < .5) { const sp = new THREE.ConeGeometry(ww * .5, 4 + hash(i) * 5, 8); sp.translate(0, y + 2.5, 0); wireObj(sp, op, 0, 0, 0, g); } }
   else if (kind < .78) { const rr = w * .45, c = new THREE.CylinderGeometry(rr, rr * 1.08, h, 14); c.translate(0, h / 2, 0); wireObj(c, op, 0, 0, 0, g); winBox(rr * 1.4, h, rr * 2, 0);
@@ -363,8 +363,8 @@ const LILA = new THREE.Color('#b48cff'), LILA2 = new THREE.Color('#9a74e0');
 // calles nuevas: faroles a lo largo de las transversales y de la calle paralela (postes en una sola malla de líneas)
 { const L = [], LL = [], PL = [], ZP = 10 + PAR * 10 - 3;
   const lamp = (x, z, lil) => { PL.push(x, 0, z, x, 3.9, z); (lil ? LL : L).push(x, 3.95, z); };
-  for (const c of CROSS) if (c < XEND) for (const s of [-1, 1]) for (let z = 12; z < 10 + (s < 0 ? NROW : 6) * 10; z += 9) for (const e of [-1, 1]) lamp(c + e * 3.2, s * z, hash(c + z * 3 + s + e * 7) < .2);
-  for (let x = 100; x < XEND; x += 12) for (const s of [-1, 1]) if (!CROSS.some(c => Math.abs(x - c) < 5)) lamp(x, s * ZP, hash(x * 1.3 + s) < .2);
+  for (const c of CROSS) if (c < XEND) for (const s of [-1, 1]) for (let z = 12; z < 10 + (s < 0 ? NROW : 6) * 10; z += 9) for (const e of [-1, 1]) lamp(c + e * 3.2, s * z, false);
+  for (let x = 100; x < XEND; x += 12) for (const s of [-1, 1]) if (!CROSS.some(c => Math.abs(x - c) < 5)) lamp(x, s * ZP, false);
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(PL, 3)); scene.add(new THREE.LineSegments(pg, lineMat(.4)));
   for (const [A, col] of [[L, '#ffcf8a'], [LL, '#b48cff']]) { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(A, 3));
     scene.add(new THREE.Points(gg, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .62, depthWrite: false, color: new THREE.Color(col), blending: THREE.AdditiveBlending })))); } }
@@ -374,6 +374,30 @@ const LILA = new THREE.Color('#b48cff'), LILA2 = new THREE.Color('#9a74e0');
     const a = new THREE.BoxGeometry(.9, .06, .06); wireObj(a, .45, x, 4.1, s * 5.3); L.push(x, 3.95, s * 4.95); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
   scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .62, depthWrite: false, color: new THREE.Color('#ffcf8a'), blending: THREE.AdditiveBlending })))); }
+// afueras: manzanas que llenan el horizonte en todas direcciones (geometría fusionada para que ande liviano)
+{ const geos = [], WO = [], ZB = 10 + NROW * 10 + 6, step = LITE ? 15 : 11;
+  for (let x = -200; x < 640; x += step) for (let z = -260; z < 262; z += step) {
+    const px = x + (hash(x * .37 + z * 1.13) - .5) * 3, pz = z + (hash(x * 1.7 - z * .53) - .5) * 3;
+    if (px > 78 && px < XEND + 12 && pz > -ZB && pz < 76) continue;                 // la ciudad de adentro
+    if (Math.abs(pz) < 13) continue;                                                // la avenida sigue derecho
+    if (pz > 70 && pz < 200 && px > -20 && px < 150) continue;                     // aire alrededor de la cámara del skyline
+    if (((px % 44) + 44) % 44 < 9 || ((pz % 44) + 44) % 44 < 9) continue;          // calles
+    const d = Math.max(0, Math.hypot(px - 210, pz) - 140), r = hash(px * 3.1 + pz * 7.7);
+    const w = 4 + r * 4, dd = 4 + hash(pz * 2.9 + px) * 3.5, h = (6 + r ** 1.5 * 34) * (1 - .45 * clamp(d / 260)) + 4;
+    const kind = hash(px + pz * 9.1);
+    if (kind < .7) { const g = new THREE.BoxGeometry(w, h, dd); g.translate(px, h / 2, pz); geos.push(g);
+      if (kind < .25) { const c = new THREE.ConeGeometry(Math.min(w, dd) * .5, 3 + r * 6, 4); c.rotateY(Math.PI / 4); c.translate(px, h + 1.5 + r * 3, pz); geos.push(c); } }
+    else { const rr = Math.min(w, dd) * .5, g = new THREE.CylinderGeometry(rr, rr * 1.08, h, 10); g.translate(px, h / 2, pz); geos.push(g);
+      const t = new THREE.SphereGeometry(rr * 1.02, 10, 5, 0, TAU, 0, Math.PI / 2); t.translate(px, h, pz); geos.push(t); }
+    for (let k = 0; k < 7; k++) if (hash(px * 11 + pz * 5 + k) < .55) WO.push(px + (hash(k + px) - .5) * w * .8, 2 + hash(k * 3 + pz) * (h - 3), pz + (pz < 0 ? 1 : -1) * dd / 2 * 1.02); }
+  for (const g of geos) { g.deleteAttribute('uv'); g.deleteAttribute('normal'); }
+  const all = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); geos.forEach(g => g.dispose());
+  scene.add(new THREE.Mesh(all, DARK)); scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(all, 20), lineMat(.26)));
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WO, 3));
+  scene.add(new THREE.Points(wg, twinkle(new THREE.PointsMaterial({ size: 2.5, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .8, fog: true })))); }
+// suelo de las afueras: malla más abierta, apenas por debajo del suelo de la ciudad
+{ const gg = new THREE.PlaneGeometry(900, 560, 90, 56); gg.rotateX(-Math.PI / 2); gg.translate(220, -.06, 0);
+  scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), lineMat(.12))); }
 // viaducto del tranvía elevado (a la izquierda de la avenida) y el tranvía
 const VZ = -7.6, VY = 10;
 { for (let x = 70; x < 330; x += 10) { if (Math.abs(x - PLAZA[0]) < 14) continue; const p = new THREE.BoxGeometry(.8, VY, .8); p.translate(0, VY / 2, 0); wireObj(p, .38, x, 0, VZ);
@@ -393,27 +417,6 @@ for (const [x, z, y, sc, v] of [[150, -40, 3, 1.3, 1.2], [190, 35, 9, 1.6, -.9],
   for (const s of [1, -1]) { const fin = new THREE.BoxGeometry(2, .1, 1.6); fin.translate(-6.4, 0, s * 1.4); wireObj(fin, .5, 0, 0, 0, g); }
   const pr = gear(.9, 6, -7.6, 0, 0, 0, Math.PI / 2, 0, g);
   g.scale.setScalar(sc); g.rotation.y = v > 0 ? 0 : Math.PI; SHIPS.push({ g, x, z, y: HMAX + 4 * sc + y, v }); }
-// ---------------- el volcán al fondo, con brillo y fumarola lila ----------------
-const VCX = 680, VCZ = -210, VCB = -8, VCH = 150, VCR = 250;
-const vnoise = (a, b) => Math.sin(a * 1.7 + Math.sin(b * .9)) * .5 + Math.sin(a * 3.3 - b * 1.3 + 1.2) * .3 + Math.sin(a * 7.1 + b * 2.9) * .2;
-function vH(x, z) { const dx = x - VCX, dz = z - VCZ, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
-  const cone = VCH * Math.max(0, 1 - d / VCR) ** 1.75, sh = .5 * VCH * Math.max(0, 1 - Math.hypot(x - (VCX + 30), z - (VCZ - 130)) / 160) ** 1.5;
-  const ridge = 1 - .16 * Math.abs(Math.sin(a * 9 + vnoise(a * 2, d * .01) * 1.6)) * clamp(d / 60), crater = -6 * Math.exp(-((d / 9) ** 2));
-  return Math.max(cone * ridge + crater, sh * (1 - .12 * Math.abs(Math.sin(a * 7 + 1)))) + 4 * vnoise(x * .02, z * .02) * clamp(d / 80); }
-const fogFree = (op, col = GOLD) => new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, fog: false });
-{ const n = LITE ? 70 : 110, geo = new THREE.PlaneGeometry(560, 560, n, n); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position;
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i) + VCX + (hash(i) - .5) * 3, z = P.getZ(i) + VCZ + (hash(i * 3.1) - .5) * 3; P.setXYZ(i, x, VCB + vH(x, z) - .5, z); }
-  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x120610, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
-  scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), fogFree(.2))); }
-const VTOP = [VCX, VCB + VCH - 4, VCZ];
-const VGLOW = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: LILA, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-VGLOW.scale.setScalar(40); VGLOW.position.set(VTOP[0], VTOP[1] + 4, VTOP[2]); scene.add(VGLOW);
-const PLUME = []; for (let i = 0; i < (LITE ? 24 : 40); i++) { const geo = new THREE.IcosahedronGeometry(1, 1), P = geo.attributes.position, v = new THREE.Vector3();
-  for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k); const m = 1 + (hash(i * 31 + Math.round(v.x * 5) * 7 + Math.round(v.y * 5) * 3 + Math.round(v.z * 5)) - .5) * .3; P.setXYZ(k, v.x * m, v.y * m, v.z * m); }
-  const fm = new THREE.MeshBasicMaterial({ color: 0x0f050d, transparent: true, opacity: .9, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  const wm = fogFree(.3, LILA), w = new THREE.Group(); w.add(new THREE.Mesh(geo, fm)); w.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), wm)); scene.add(w);
-  PLUME.push({ w, wm, fm, ph: i / (LITE ? 24 : 40), j: hash(i * 2.2) }); }
-const plumeAt = (f, j) => [VTOP[0] - 20 * f + (j - .5) * 18 * (1 + 3 * f), VTOP[1] + 4 + 100 * f ** .7 + (j - .5) * 10 * f, VTOP[2] + 220 * f ** 1.45 + (j - .5) * 26 * (1 + 3 * f)];
 // ---------------- fantasmas lila que caminan por las veredas ----------------
 const GHOSTS = [];
 { const gm = () => ({ fill: new THREE.MeshBasicMaterial({ color: LILA2, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: new THREE.Color('#e6d6ff'), transparent: true, opacity: .35, depthWrite: false }) });
@@ -505,9 +508,6 @@ window.render = t => { TW.value = t;
     for (const w of FFW) w.piv.rotation.y = w.s * .6 * Math.sin(t * 60);
     const pl = .55 + .45 * Math.sin(t * TAU * 129 / 60); FFL.scale.setScalar(.7 + .5 * pl); FFL.material.opacity = .55 + .45 * pl; }     // la luz late al pulso
   for (const G of GEARS) G.g.rotation.z = G.rz + t * 2.2 * (18 / G.n) * (G.n % 2 ? -1 : 1);
-  VGLOW.material.opacity = .42 + .12 * Math.sin(t * 1.3);
-  for (const Q of PLUME) { const f = (t * .03 + Q.ph) % 1, q = plumeAt(f, Q.j), sc = 12 + f * 80 + Q.j * 12, fo = Math.min(1, f * 10) * (1 - f) ** .7;
-    Q.w.position.set(...q); Q.w.scale.setScalar(sc * .5); Q.w.rotation.set(f * 2 + Q.j * 5, f * 3, Q.j); Q.wm.opacity = .3 * fo; Q.fm.opacity = .85 * Math.min(1, f * 3) * (1 - f) ** .7; }
   for (const G of GHOSTS) { const x = 96 + ((((G.x0 - 96) + G.v * t) % 234) + 234) % 234, w = t * Math.abs(G.v) * 2.2 + G.ph, e = Math.min(1, (x - 96) / 12, (330 - x) / 12);
     const vis = e * (.55 + .45 * Math.sin(t * .4 + G.ph)); G.g.position.set(x, .04 * Math.abs(Math.sin(w)), G.z);
     G.legs[0].rotation.z = .45 * Math.sin(w); G.legs[1].rotation.z = -.45 * Math.sin(w); G.arms[0].rotation.z = -.35 * Math.sin(w); G.arms[1].rotation.z = .35 * Math.sin(w);
@@ -528,7 +528,7 @@ window.render = t => { TW.value = t;
 {
   const V3 = THREE.Vector3;
   const ctr = new OrbitControls(camera, renderer.domElement);
-  ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.maxPolarAngle = Math.PI / 2 - .03; ctr.minDistance = 2.5; ctr.maxDistance = 280;
+  ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.maxPolarAngle = Math.PI / 2 - .03; ctr.minDistance = 2.5; ctr.maxDistance = 260;
   ctr.screenSpacePanning = false; ctr.zoomSpeed = .9;
   camera.position.set(64, 62, 150); ctr.target.set(196, 27, -6); camera.fov = 40; camera.far = 1500; camera.updateProjectionMatrix();
   const VIEWS = {

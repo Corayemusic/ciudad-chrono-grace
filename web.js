@@ -3,7 +3,7 @@
 {
   const V3 = THREE.Vector3;
   const ctr = new OrbitControls(camera, renderer.domElement);
-  ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.maxPolarAngle = Math.PI / 2 - .03; ctr.minDistance = 2.5; ctr.maxDistance = 280;
+  ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.maxPolarAngle = Math.PI / 2 - .03; ctr.minDistance = 2.5; ctr.maxDistance = 260;
   ctr.screenSpacePanning = false; ctr.zoomSpeed = .9;
   camera.position.set(64, 62, 150); ctr.target.set(196, 27, -6); camera.fov = 40; camera.far = 1500; camera.updateProjectionMatrix();
   const VIEWS = {

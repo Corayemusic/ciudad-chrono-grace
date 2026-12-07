@@ -275,20 +275,20 @@ const twinkle = m => { m.onBeforeCompile = sh => { sh.uniforms.uT = TW;
   float hh = fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453), h2 = fract(hh * 91.7);
   vTw = .62 + .38 * (.5 + .5 * sin(uT * (.35 + 1.1 * h2) + hh * 6.2832)) * (.8 + .2 * sin(uT * 2.3 * h2 + hh * 40.));`);
   sh.fragmentShader = 'varying float vTw;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vTw;'); }; return m; };
-let HMAX = 0; const WIN = [], CROSS = [122, 160, 240, 280], PLAZA = [200, 0, 22];
+let HMAX = 0; const WIN = [], WINL = [], XEND = LITE ? 330 : 420, NROW = LITE ? 6 : 8, CROSS = [122, 160, 240, 280, 320, 370], PAR = 4, PLAZA = [200, 0, 22];
 function bld(x, z, i, face) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = face; scene.add(g); g.updateMatrixWorld(true);
   const kind = hash(i * 3.3), far = clamp((Math.abs(z) - 8) / 60), w = 3.4 + hash(i * 1.1) * 5, d = 3.4 + hash(i * 2.2) * 4, h = 7 + far * 16 + hash(i * 4.4) ** 1.4 * (16 + far * 26), op = .32; HMAX = Math.max(HMAX, h + 12);
   const winBox = (bw, bh, bd, y0) => { const nx = Math.max(1, Math.floor(bw / 1.1)), ny = Math.max(1, Math.floor(bh / 1.6));
-    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (hash(i * 17 + a * 7 + b * 13 + y0) < .36) { const v = new THREE.Vector3((a + .5) / nx * bw - bw / 2, y0 + (b + .6) / ny * bh, bd / 2 + .08); g.localToWorld(v); WIN.push(v.x, v.y, v.z); } };
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (hash(i * 17 + a * 7 + b * 13 + y0) < .36) { const v = new THREE.Vector3((a + .5) / nx * bw - bw / 2, y0 + (b + .6) / ny * bh, bd / 2 + .08); g.localToWorld(v); (hash(i * 5.3 + a * 1.7 + b * 2.9) < .16 ? WINL : WIN).push(v.x, v.y, v.z); } };
   if (kind < .5) { let y = 0, ww = w, dd = d, hh = h; for (let k = 0; k < 3 && hh > 3; k++) { const sg = k === 2 ? hh : hh * (.45 + hash(i + k) * .2), b = new THREE.BoxGeometry(ww, sg, dd); b.translate(0, y + sg / 2, 0); wireObj(b, op, 0, 0, 0, g); winBox(ww, sg, dd, y); y += sg; hh -= sg; ww *= .72; dd *= .72; }
     if (hash(i * 9) < .5) { const sp = new THREE.ConeGeometry(ww * .5, 4 + hash(i) * 5, 8); sp.translate(0, y + 2.5, 0); wireObj(sp, op, 0, 0, 0, g); } }
   else if (kind < .78) { const rr = w * .45, c = new THREE.CylinderGeometry(rr, rr * 1.08, h, 14); c.translate(0, h / 2, 0); wireObj(c, op, 0, 0, 0, g); winBox(rr * 1.4, h, rr * 2, 0);
     const top = hash(i * 7) < .5 ? new THREE.SphereGeometry(rr * 1.05, 14, 8, 0, TAU, 0, Math.PI / 2) : new THREE.ConeGeometry(rr * 1.1, rr * 3, 12); top.translate(0, h + (top.type === 'ConeGeometry' ? rr * 1.5 : 0), 0); wireObj(top, op, 0, 0, 0, g); }
   else { const b = new THREE.BoxGeometry(w, h * .55, d); b.translate(0, h * .275, 0); wireObj(b, op, 0, 0, 0, g); winBox(w, h * .55, d, 0);
     for (let k = 0; k < 2 + Math.floor(hash(i) * 3); k++) { const ch = new THREE.CylinderGeometry(.45, .6, h * .35, 8); ch.translate((k - 1) * 1.4, h * .55 + h * .175, (hash(i + k) - .5) * d * .5); wireObj(ch, op + .05, 0, 0, 0, g); } } }
-{ let i = 0; for (let x = 96; x < 330; x += 7.5 + hash(x) * 4) for (const sd of [-1, 1]) for (let row = 0; row < 6; row++) {
+{ let i = 0; for (let x = 96; x < XEND; x += 7.5 + hash(x) * 4) for (const sd of [-1, 1]) for (let row = 0; row < (sd < 0 ? NROW : 6); row++) {
     const z = sd * (10 + row * 10 + hash(i * 3.7) * 3);
-    if (CROSS.some(c => Math.abs(x - c) < 5) || Math.hypot(x - PLAZA[0], z) < PLAZA[2]) { i++; continue; }
+    if (row === PAR || CROSS.some(c => Math.abs(x - c) < 5) || Math.hypot(x - PLAZA[0], z) < PLAZA[2]) { i++; continue; }
     bld(x + (hash(i * 1.9) - .5) * 2, z, i++, sd > 0 ? Math.PI : 0); } }
 // torre del reloj
 const CLOCK = {};
@@ -307,6 +307,17 @@ const CLOCK = {};
     const mh = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.9, .1), BRIGHT); mh.geometry.translate(0, 1.45, 0); mh.position.set(0, 57, 5.02); fg.add(mh); CLOCK.hands.push(mh); gear(1.4, 14, 0, 49.5, 4.1, 0, 0, 0, fg); } }
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WIN, 3));
   scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .9, fog: true })))); }
+const LILA = new THREE.Color('#b48cff'), LILA2 = new THREE.Color('#9a74e0');
+{ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WINL, 3));
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: LILA, transparent: true, opacity: .9, fog: true })))); }
+// calles nuevas: faroles a lo largo de las transversales y de la calle paralela (postes en una sola malla de líneas)
+{ const L = [], LL = [], PL = [], ZP = 10 + PAR * 10 - 3;
+  const lamp = (x, z, lil) => { PL.push(x, 0, z, x, 3.9, z); (lil ? LL : L).push(x, 3.95, z); };
+  for (const c of CROSS) if (c < XEND) for (const s of [-1, 1]) for (let z = 12; z < 10 + (s < 0 ? NROW : 6) * 10; z += 9) for (const e of [-1, 1]) lamp(c + e * 3.2, s * z, hash(c + z * 3 + s + e * 7) < .2);
+  for (let x = 100; x < XEND; x += 12) for (const s of [-1, 1]) if (!CROSS.some(c => Math.abs(x - c) < 5)) lamp(x, s * ZP, hash(x * 1.3 + s) < .2);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(PL, 3)); scene.add(new THREE.LineSegments(pg, lineMat(.4)));
+  for (const [A, col] of [[L, '#ffcf8a'], [LL, '#b48cff']]) { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(A, 3));
+    scene.add(new THREE.Points(gg, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .62, depthWrite: false, color: new THREE.Color(col), blending: THREE.AdditiveBlending })))); } }
 // faroles a lo largo de la avenida
 { const L = [];
   for (let x = 96; x < 186; x += 9) for (const s of [-1, 1]) { const p = new THREE.CylinderGeometry(.06, .09, 4.2, 6); p.translate(0, 2.1, 0); wireObj(p, .45, x, 0, s * 5.6);
@@ -332,6 +343,38 @@ for (const [x, z, y, sc, v] of [[150, -40, 3, 1.3, 1.2], [190, 35, 9, 1.6, -.9],
   for (const s of [1, -1]) { const fin = new THREE.BoxGeometry(2, .1, 1.6); fin.translate(-6.4, 0, s * 1.4); wireObj(fin, .5, 0, 0, 0, g); }
   const pr = gear(.9, 6, -7.6, 0, 0, 0, Math.PI / 2, 0, g);
   g.scale.setScalar(sc); g.rotation.y = v > 0 ? 0 : Math.PI; SHIPS.push({ g, x, z, y: HMAX + 4 * sc + y, v }); }
+// ---------------- el volcán al fondo, con brillo y fumarola lila ----------------
+const VCX = 680, VCZ = -210, VCB = -8, VCH = 150, VCR = 250;
+const vnoise = (a, b) => Math.sin(a * 1.7 + Math.sin(b * .9)) * .5 + Math.sin(a * 3.3 - b * 1.3 + 1.2) * .3 + Math.sin(a * 7.1 + b * 2.9) * .2;
+function vH(x, z) { const dx = x - VCX, dz = z - VCZ, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+  const cone = VCH * Math.max(0, 1 - d / VCR) ** 1.75, sh = .5 * VCH * Math.max(0, 1 - Math.hypot(x - (VCX + 30), z - (VCZ - 130)) / 160) ** 1.5;
+  const ridge = 1 - .16 * Math.abs(Math.sin(a * 9 + vnoise(a * 2, d * .01) * 1.6)) * clamp(d / 60), crater = -6 * Math.exp(-((d / 9) ** 2));
+  return Math.max(cone * ridge + crater, sh * (1 - .12 * Math.abs(Math.sin(a * 7 + 1)))) + 4 * vnoise(x * .02, z * .02) * clamp(d / 80); }
+const fogFree = (op, col = GOLD) => new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: op, fog: false });
+{ const n = LITE ? 70 : 110, geo = new THREE.PlaneGeometry(560, 560, n, n); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i) + VCX + (hash(i) - .5) * 3, z = P.getZ(i) + VCZ + (hash(i * 3.1) - .5) * 3; P.setXYZ(i, x, VCB + vH(x, z) - .5, z); }
+  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x120610, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+  scene.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), fogFree(.2))); }
+const VTOP = [VCX, VCB + VCH - 4, VCZ];
+const VGLOW = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: LILA, transparent: true, opacity: .5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+VGLOW.scale.setScalar(40); VGLOW.position.set(VTOP[0], VTOP[1] + 4, VTOP[2]); scene.add(VGLOW);
+const PLUME = []; for (let i = 0; i < (LITE ? 24 : 40); i++) { const geo = new THREE.IcosahedronGeometry(1, 1), P = geo.attributes.position, v = new THREE.Vector3();
+  for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k); const m = 1 + (hash(i * 31 + Math.round(v.x * 5) * 7 + Math.round(v.y * 5) * 3 + Math.round(v.z * 5)) - .5) * .3; P.setXYZ(k, v.x * m, v.y * m, v.z * m); }
+  const fm = new THREE.MeshBasicMaterial({ color: 0x0f050d, transparent: true, opacity: .9, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const wm = fogFree(.3, LILA), w = new THREE.Group(); w.add(new THREE.Mesh(geo, fm)); w.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), wm)); scene.add(w);
+  PLUME.push({ w, wm, fm, ph: i / (LITE ? 24 : 40), j: hash(i * 2.2) }); }
+const plumeAt = (f, j) => [VTOP[0] - 20 * f + (j - .5) * 18 * (1 + 3 * f), VTOP[1] + 4 + 100 * f ** .7 + (j - .5) * 10 * f, VTOP[2] + 220 * f ** 1.45 + (j - .5) * 26 * (1 + 3 * f)];
+// ---------------- fantasmas lila que caminan por las veredas ----------------
+const GHOSTS = [];
+{ const gm = () => ({ fill: new THREE.MeshBasicMaterial({ color: LILA2, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: new THREE.Color('#e6d6ff'), transparent: true, opacity: .35, depthWrite: false }) });
+  const part = (geo, M, par, x, y, z) => { const o = new THREE.Group(); o.add(new THREE.Mesh(geo, M.fill)); o.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), M.line)); o.position.set(x, y, z); par.add(o); return o; };
+  for (let i = 0; i < (LITE ? 8 : 16); i++) { const M = gm(), g = new THREE.Group(); scene.add(g);
+    part(new THREE.CylinderGeometry(.2, .28, .8, 10), M, g, 0, 1.15, 0); part(new THREE.SphereGeometry(.17, 12, 8), M, g, 0, 1.72, 0);
+    const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(0, .78, s * .1); g.add(p); const l = new THREE.CylinderGeometry(.06, .05, .76, 6); l.translate(0, -.38, 0); part(l, M, p, 0, 0, 0); return p; });
+    const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(0, 1.48, s * .27); g.add(p); const a = new THREE.CylinderGeometry(.045, .04, .6, 6); a.translate(0, -.3, 0); part(a, M, p, 0, 0, 0); return p; });
+    const dir = hash(i * 4.1) < .5 ? 1 : -1, side = hash(i * 7.7) < .5 ? 1 : -1;
+    g.rotation.y = dir > 0 ? 0 : Math.PI; g.scale.setScalar(1.1 + hash(i) * .25);
+    GHOSTS.push({ g, M, legs, arms, x0: 96 + hash(i * 2.3) * 234, z: side * (4.2 + hash(i * 9.1) * 1.2), v: dir * (1.1 + hash(i * 3.3) * .7), ph: hash(i * 5.5) * 20 }); } }
 // la libélula mecánica
 const DF = new THREE.Group(); scene.add(DF); const DFW = [];
 { const thx = new THREE.SphereGeometry(1, 16, 10); thx.scale(.34, .22, .2); skin(thx, DF, .45);
@@ -412,6 +455,13 @@ window.render = t => { TW.value = t;
     for (const w of FFW) w.piv.rotation.y = w.s * .6 * Math.sin(t * 60);
     const pl = .55 + .45 * Math.sin(t * TAU * 129 / 60); FFL.scale.setScalar(.7 + .5 * pl); FFL.material.opacity = .55 + .45 * pl; }     // la luz late al pulso
   for (const G of GEARS) G.g.rotation.z = G.rz + t * 2.2 * (18 / G.n) * (G.n % 2 ? -1 : 1);
+  VGLOW.material.opacity = .42 + .12 * Math.sin(t * 1.3);
+  for (const Q of PLUME) { const f = (t * .03 + Q.ph) % 1, q = plumeAt(f, Q.j), sc = 12 + f * 80 + Q.j * 12, fo = Math.min(1, f * 10) * (1 - f) ** .7;
+    Q.w.position.set(...q); Q.w.scale.setScalar(sc * .5); Q.w.rotation.set(f * 2 + Q.j * 5, f * 3, Q.j); Q.wm.opacity = .3 * fo; Q.fm.opacity = .85 * Math.min(1, f * 3) * (1 - f) ** .7; }
+  for (const G of GHOSTS) { const x = 96 + ((((G.x0 - 96) + G.v * t) % 234) + 234) % 234, w = t * Math.abs(G.v) * 2.2 + G.ph, e = Math.min(1, (x - 96) / 12, (330 - x) / 12);
+    const vis = e * (.55 + .45 * Math.sin(t * .4 + G.ph)); G.g.position.set(x, .04 * Math.abs(Math.sin(w)), G.z);
+    G.legs[0].rotation.z = .45 * Math.sin(w); G.legs[1].rotation.z = -.45 * Math.sin(w); G.arms[0].rotation.z = -.35 * Math.sin(w); G.arms[1].rotation.z = .35 * Math.sin(w);
+    G.M.fill.opacity = .3 * vis; G.M.line.opacity = .38 * vis; }
   for (const Sh of SHIPS) Sh.g.position.set(-60 + (((Sh.x + Sh.v * t + 60) % 520) + 520) % 520, Sh.y + .6 * Math.sin(t * .5 + Sh.x), Sh.z);
   if (S.clockBack) { const b = t / BEAT, tf = 0; let back = 0;
       for (let i = 0; i < 4; i++) { const u = clamp((b - i) / .45); back += 1 - (1 - u) ** 3; }      // 4 saltos hacia atrás, uno en cada pulso
@@ -430,7 +480,7 @@ window.render = t => { TW.value = t;
   const ctr = new OrbitControls(camera, renderer.domElement);
   ctr.enableDamping = true; ctr.dampingFactor = .08; ctr.maxPolarAngle = Math.PI / 2 - .03; ctr.minDistance = 2.5; ctr.maxDistance = 280;
   ctr.screenSpacePanning = false; ctr.zoomSpeed = .9;
-  camera.position.set(64, 62, 150); ctr.target.set(196, 27, -6); camera.fov = 40; camera.far = 900; camera.updateProjectionMatrix();
+  camera.position.set(64, 62, 150); ctr.target.set(196, 27, -6); camera.fov = 40; camera.far = 1500; camera.updateProjectionMatrix();
   const VIEWS = {
     skyline: [[64, 62, 150], [196, 27, -6]],
     torre: [[230, 58, 24], [200, 56, 0]],

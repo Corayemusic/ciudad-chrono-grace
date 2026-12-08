@@ -11,7 +11,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const W = innerWidth || 1280, H = innerHeight || 720, TAU = Math.PI * 2, DUR = 4; window.DUR = 5;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, eio = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const GOLD = new THREE.Color('#f2c27a'), GL = new THREE.Color('#ffe2b4');
+const GOLD = new THREE.Color('#EBA580'), GL = new THREE.Color('#ffceb4');
 
 // ---------------- render ----------------
 const LITE = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || /lite/.test(location.hash);
@@ -30,14 +30,14 @@ const BGC = document.createElement('canvas'); BGC.width = 1920; BGC.height = 108
 const BGT = new THREE.CanvasTexture(BGC); BGT.colorSpace = THREE.SRGBColorSpace; scene.background = BGT;
 let POLE = [1330, 70];
 function drawBG(t) { const x = BGX;
-  const gr = x.createLinearGradient(0, 0, 0, 1080); gr.addColorStop(0, '#0f050c'); gr.addColorStop(.55, '#230c24'); gr.addColorStop(1, '#3d1739'); x.fillStyle = gr; x.fillRect(0, 0, 1920, 1080);
+  const gr = x.createLinearGradient(0, 0, 0, 1080); gr.addColorStop(0, '#0E1012'); gr.addColorStop(.55, '#16121f'); gr.addColorStop(1, '#2a1d45'); x.fillStyle = gr; x.fillRect(0, 0, 1920, 1080);
   x.lineCap = 'round';
   for (let i = 0; i < 900; i++) { const r = 40 + hash(i * 1.37) ** .8 * 1900, a = hash(i * 2.1) * TAU + t * .07, l = Math.max(.18 + hash(i * 3.7) * .55, 30 / r);
     const lil = hash(i * 9.1) < .3, o = (.05 + hash(i * 7.9) ** 2 * .4) * (r < 60 ? .5 : 1);
-    x.strokeStyle = lil ? `rgba(190,160,255,${o})` : `rgba(255,226,200,${o})`; x.lineWidth = .5 + hash(i * 5.3) * 1.1;
+    x.strokeStyle = lil ? `rgba(170,140,225,${o})` : `rgba(240,200,175,${o})`; x.lineWidth = .5 + hash(i * 5.3) * 1.1;
     x.beginPath(); x.arc(POLE[0], POLE[1], r, a, a + l); x.stroke(); }
   BGT.needsUpdate = true; }
-scene.fog = new THREE.Fog(0x1a0818, 40, 300);
+scene.fog = new THREE.Fog(0x15121c, 40, 300);
 
 // ---------------- materiales ----------------
 const OLDMAT = new URLSearchParams(location.search).get('mat') !== 'macizo';   // en la web: el material de malla luminosa (?mat=macizo para el nuevo)
@@ -51,7 +51,7 @@ const fillMat = (rim = 1, base = .14) => new THREE.ShaderMaterial({ defines: OLD
       vec3 H = normalize(L + normalize(vV)); float sp = pow(max(dot(n, H), 0.), 28.);                       // brillo metálico chico
       float kR = clamp(uGold.r / uG0, 0., 1.); vec3 col = (vec3(.022, .006, .02) + vec3(.03, .008, .024) * (1. - sh)) * kR + uGold * (.035 + sh * uBase * .6 + f * .24 * uRim) + uGold * sp * .3 * uBase;   // sombra ciruela y brillo dorado, como Grace en la ciudad
       #ifdef OLD
-      col = vec3(.022, .006, .02) + uGold * (f * .17 * uRim + d * uBase * .32) + vec3(.014, .004, .011) * (1. - d);   // oscura, como los edificios
+      col = vec3(.014, .011, .022) + uGold * (f * .17 * uRim + d * uBase * .32) + vec3(.008, .007, .016) * (1. - d);   // oscura, como los edificios
       #endif
       gl_FragColor = vec4(col, 1.); }`,
   polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
@@ -59,7 +59,7 @@ const MAT = OLDMAT ? { skin: fillMat(1, .12), mech: fillMat(1.3, .22) } : { skin
 const WIRE = OLDMAT ? new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: .13 }) : new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .55 });
 const EDGE = new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: OLDMAT ? .42 : .85 });
 const BRIGHT = new THREE.MeshBasicMaterial({ color: new THREE.Color(GL).multiplyScalar(.7) });
-const GLOW = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf8a').multiplyScalar(.8) });
+const GLOW = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb38a').multiplyScalar(.8) });
 let cat = new THREE.Group(); const CAT = cat; scene.add(cat); const GEARS = [];
 function skin(geo, parent = cat, wireOp = .3) {   // pieza orgánica: relleno + malla de triángulos
   const g = new THREE.Group(); g.add(new THREE.Mesh(geo, MAT.skin));
@@ -159,10 +159,10 @@ for (const sgn of [1, -1]) {
   const lg = at(new THREE.Group(), ex, ey, ez, 0, -.32 * sgn, 0); head.add(lg); if (sgn > 0) ANC.goggle = lg; GOG.push([lg, sgn]);
   const cyl = mech(new THREE.CylinderGeometry(.2, .22, .16, 32, 1, true), lg, 40); cyl.rotation.z = -Math.PI / 2; cyl.position.x = .04;
   for (const [x, r, t] of [[.12, .2, .03], [-.03, .23, .035]]) { const tr = mech(new THREE.TorusGeometry(r, t, 6, 40), lg, 12); tr.rotation.y = Math.PI / 2; tr.position.x = x; }
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(.19, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0'), transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false })); glass.rotation.y = Math.PI / 2; glass.position.x = .1; lg.add(glass);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(.19, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc1a0'), transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false })); glass.rotation.y = Math.PI / 2; glass.position.x = .1; lg.add(glass);
   for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; rivet(.0, Math.cos(a) * .215, Math.sin(a) * .215, .016, lg); }
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color('#e9a860') })); eye.scale.set(.03, .1, .13); eye.position.x = .0; lg.add(eye);
-  const pup = new THREE.Mesh(new THREE.BoxGeometry(.03, .17, .03), new THREE.MeshBasicMaterial({ color: 0x0c040d })); pup.position.x = .03; lg.add(pup);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color('#e99060') })); eye.scale.set(.03, .1, .13); eye.position.x = .0; lg.add(eye);
+  const pup = new THREE.Mesh(new THREE.BoxGeometry(.03, .17, .03), new THREE.MeshBasicMaterial({ color: 0x0E1012 })); pup.position.x = .03; lg.add(pup);
   // bigotes desde los lóbulos del hocico
   const mx = surf(-.2, .2 * sgn), pts = []; for (let k = 0; k < 4; k++) pts.push(new THREE.Vector3(mx - .02, -.18 - k * .025, .2 * sgn), new THREE.Vector3(mx + .45 - k * .08, -.12 - k * .1, (.85 + k * .08) * sgn));
   head.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .7 })));
@@ -299,7 +299,7 @@ function tfx(x) { const TX0 = -1.4, TX1 = 1.0, TC = .7, TD = (TX1 - TX0) * (1 - 
   for (const hm of HAUNCH) { const M2 = new THREE.Matrix4().multiplyMatrices(Ci, hm.matrixWorld), N3 = new THREE.Matrix3().getNormalMatrix(M2), P2 = hm.geometry.attributes.position, N2 = hm.geometry.attributes.normal; for (let i = 0; i < P2.count; i++) { v.fromBufferAttribute(P2, i).applyMatrix4(M2); p.push(v.x, v.y, v.z); v.fromBufferAttribute(N2, i).applyMatrix3(N3).normalize(); nn.push(v.x, v.y, v.z); } }
   BODYN = { p, nn, n: p.length / 3 }; buildLegs(.3); }
 // ================= LLÉVAME · paisajes de la ciudad (una toma por ?shot=) =================
-const DARK = new THREE.MeshBasicMaterial({ color: 0x0c040b, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const DARK = new THREE.MeshBasicMaterial({ color: 0x0d0c12, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 const lineMat = op => new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: op });
 function wireObj(geo, op, x, y, z, parent = scene) { const g = new THREE.Group(); g.add(new THREE.Mesh(geo, DARK)); g.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), lineMat(op))); g.position.set(x, y, z); parent.add(g); return g; }
 const BPM = 129, BEAT = 60 / BPM, PER = BEAT, V = STRIDE / (DUTY * PER);
@@ -351,14 +351,14 @@ const CLOCK = {};
   CLOCK.hands = [];
   for (let f = 0; f < 4; f++) { const fg = new THREE.Group(); fg.rotation.y = f * Math.PI / 2; g.add(fg);
     const face = mech(new THREE.TorusGeometry(3.6, .28, 8, 48), fg); face.position.set(0, 57, 4.9);
-    const disk = new THREE.Mesh(new THREE.CircleGeometry(3.5, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf8a'), transparent: true, opacity: .2 })); disk.position.set(0, 57, 4.85); fg.add(disk);
+    const disk = new THREE.Mesh(new THREE.CircleGeometry(3.5, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb38a'), transparent: true, opacity: .2 })); disk.position.set(0, 57, 4.85); fg.add(disk);
     for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, m = new THREE.Mesh(new THREE.BoxGeometry(.28, .9, .1), BRIGHT); m.position.set(Math.sin(a) * 2.9, 57 + Math.cos(a) * 2.9, 4.95); m.rotation.z = -a; fg.add(m); }
     const hh = new THREE.Mesh(new THREE.BoxGeometry(.32, 2, .1), BRIGHT); hh.geometry.translate(0, 1, 0); hh.position.set(0, 57, 5); hh.rotation.z = -1.1; fg.add(hh);
     CLOCK.hours = CLOCK.hours || []; CLOCK.hours.push(hh);
     const mh = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.9, .1), BRIGHT); mh.geometry.translate(0, 1.45, 0); mh.position.set(0, 57, 5.02); fg.add(mh); CLOCK.hands.push(mh); gear(1.4, 14, 0, 49.5, 4.1, 0, 0, 0, fg); } }
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WIN, 3));
-  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffc978'), transparent: true, opacity: .8, fog: true })))); }
-const LILA = new THREE.Color('#b48cff'), LILA2 = new THREE.Color('#9a74e0');
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: new THREE.Color('#ffa778'), transparent: true, opacity: .8, fog: true })))); }
+const LILA = new THREE.Color('#b9a0e8'), LILA2 = new THREE.Color('#AA8CE1');
 { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(WINL, 3));
   scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, color: LILA, transparent: true, opacity: .9, fog: true })))); }
 // faroles a lo largo de la avenida
@@ -366,7 +366,7 @@ const LILA = new THREE.Color('#b48cff'), LILA2 = new THREE.Color('#9a74e0');
   for (let x = 96; x < 186; x += 9) for (const s of [-1, 1]) { const p = new THREE.CylinderGeometry(.06, .09, 4.2, 6); p.translate(0, 2.1, 0); wireObj(p, .45, x, 0, s * 5.6);
     const a = new THREE.BoxGeometry(.9, .06, .06); wireObj(a, .45, x, 4.1, s * 5.3); L.push(x, 3.95, s * 4.95); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffcf8a'), blending: THREE.AdditiveBlending })))); }
+  scene.add(new THREE.Points(g, twinkle(new THREE.PointsMaterial({ size: 1.1, sizeAttenuation: true, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffb38a'), blending: THREE.AdditiveBlending })))); }
 // viaducto del tranvía elevado (a la izquierda de la avenida) y el tranvía
 const VZ = -7.6, VY = 10;
 { for (let x = 70; x < 330; x += 10) { if (Math.abs(x - PLAZA[0]) < 14) continue; const p = new THREE.BoxGeometry(.8, VY, .8); p.translate(0, VY / 2, 0); wireObj(p, .38, x, 0, VZ);
@@ -376,7 +376,7 @@ const VZ = -7.6, VY = 10;
 const TRAM = new THREE.Group(); scene.add(TRAM);
 { for (let c = 0; c < 3; c++) { const b = new THREE.BoxGeometry(8.4, 2.6, 2.6, 6, 2, 2); b.translate(c * 8.9, 1.6, 0); wireObj(b, .5, 0, 0, 0, TRAM);
     const r = new THREE.CylinderGeometry(1.35, 1.35, 8.4, 12, 1, false, 0, Math.PI); r.rotateZ(Math.PI / 2); r.rotateX(-Math.PI / 2); r.scale(1, .35, 1); r.translate(c * 8.9, 2.9, 0); wireObj(r, .45, 0, 0, 0, TRAM);
-    for (let w = 0; w < 6; w++) for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf8a'), transparent: true, opacity: .45, side: THREE.DoubleSide })); m.position.set(c * 8.9 - 3.4 + w * 1.36, 2, s * 1.32); TRAM.add(m); } }
+    for (let w = 0; w < 6; w++) for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.9, .8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb38a'), transparent: true, opacity: .45, side: THREE.DoubleSide })); m.position.set(c * 8.9 - 3.4 + w * 1.36, 2, s * 1.32); TRAM.add(m); } }
   const pan = new THREE.BoxGeometry(.1, 1.6, 1.2); pan.translate(4, 3.9, 0); wireObj(pan, .55, 0, 0, 0, TRAM); TRAM.position.set(0, VY + .3, VZ); }
 // dirigibles
 const SHIPS = [];
@@ -388,7 +388,7 @@ for (const [x, z, y, sc, v] of [[150, -40, 3, 1.3, 1.2], [190, 35, 9, 1.6, -.9],
   g.scale.setScalar(sc); g.rotation.y = v > 0 ? 0 : Math.PI; SHIPS.push({ g, x, z, y: HMAX + 4 * sc + y, v }); }
 // ---------------- fantasmas lila que caminan por las veredas ----------------
 const GHOSTS = [];
-{ const gm = () => ({ fill: new THREE.MeshBasicMaterial({ color: LILA2, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: new THREE.Color('#e6d6ff'), transparent: true, opacity: .35, depthWrite: false }) });
+{ const gm = () => ({ fill: new THREE.MeshBasicMaterial({ color: LILA2, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), line: new THREE.LineBasicMaterial({ color: new THREE.Color('#e0d4f5'), transparent: true, opacity: .35, depthWrite: false }) });
   const part = (geo, M, par, x, y, z) => { const o = new THREE.Group(); o.add(new THREE.Mesh(geo, M.fill)); o.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), M.line)); o.position.set(x, y, z); par.add(o); return o; };
   for (let i = 0; i < (LITE ? 8 : 16); i++) { const M = gm(), g = new THREE.Group(); scene.add(g);
     part(new THREE.CylinderGeometry(.2, .28, .8, 10), M, g, 0, 1.15, 0); part(new THREE.SphereGeometry(.17, 12, 8), M, g, 0, 1.72, 0);
@@ -406,7 +406,7 @@ const DF = new THREE.Group(); scene.add(DF); const DFW = [];
     if (k % 2 === 0) { const r = mech(new THREE.TorusGeometry(.088 - k * .006, .016, 6, 16), DF); r.rotation.y = Math.PI / 2; r.position.set(-.29 - k * .2, -.01 - k * .006, 0); } }
   const tip = mech(new THREE.ConeGeometry(.04, .18, 8), DF); tip.rotation.z = Math.PI / 2; tip.position.set(-2.06, -.06, 0);
   const wingGeo = (L, Wd) => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(L * .3, Wd, L * .85, Wd * 1.1, L, Wd * .35); sh.bezierCurveTo(L * .9, -Wd * .15, L * .4, -Wd * .35, 0, 0); return new THREE.ShapeGeometry(sh, 14); };
-  const WM = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9a0'), transparent: true, opacity: .14, side: THREE.DoubleSide, depthWrite: false });
+  const WM = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc1a0'), transparent: true, opacity: .14, side: THREE.DoubleSide, depthWrite: false });
   for (const [x0, L, Wd] of [[.12, 1.55, .3], [-.1, 1.4, .32]]) for (const s of [1, -1]) {
     const piv = new THREE.Group(); piv.position.set(x0, .16, s * .06); DF.add(piv); const geo = wingGeo(L, Wd); geo.rotateX(Math.PI / 2); if (s < 0) geo.scale(1, 1, -1); geo.rotateY(s * Math.PI / 2 + (x0 > 0 ? -s * .12 : s * .22));
     piv.add(new THREE.Mesh(geo, WM)); piv.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: GL, transparent: true, opacity: .85 })));
@@ -417,12 +417,12 @@ DF.scale.setScalar(1.05);
 const FF = new THREE.Group(); scene.add(FF); const FFW = [];
 { const b = new THREE.SphereGeometry(1, 12, 8); b.scale(.2, .1, .1); skin(b, FF, .45);
   const hd = new THREE.SphereGeometry(.07, 10, 8); skin(hd, FF, .45).position.set(.21, .01, 0);
-  for (const s of [1, -1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(.2, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffdca6'), transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+  for (const s of [1, -1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(.2, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc5a6'), transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
     w.geometry.translate(0, 0, .2); w.scale.set(1, 1, .5); const piv = new THREE.Group(); piv.position.set(.02, .08, s * .04); piv.rotation.x = Math.PI / 2; w.rotation.x = 0; piv.add(w); if (s < 0) piv.scale.z = -1; FF.add(piv); FFW.push({ piv, s }); } }
-const FFL = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: new THREE.Color('#ffd28e'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); FFL.position.set(-.2, -.02, 0); FF.add(FFL);
+const FFL = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: new THREE.Color('#ffb68e'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); FFL.position.set(-.2, -.02, 0); FF.add(FFL);
 FF.visible = false;
 const TRN = 60, trail = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRN * 3), 3)),
-  new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffd28e'), blending: THREE.AdditiveBlending }));
+  new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTex, transparent: true, opacity: .55, depthWrite: false, color: new THREE.Color('#ffb68e'), blending: THREE.AdditiveBlending }));
 scene.add(trail);
 const GS = .8, ROOT = new THREE.Group(); ROOT.scale.setScalar(GS); scene.add(ROOT); scene.remove(cat); ROOT.add(cat);
 const smooth = k => k * k * (3 - 2 * k);
